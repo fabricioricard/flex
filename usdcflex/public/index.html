@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flex</title>
+<meta name="description" content="Carteira própria em USDC na rede Base, com rendimento em cofre.">
+<meta name="theme-color" content="#0B0A1E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="/fonts/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Unbounded";src:url(/fonts/unbounded-latin-wght-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Figtree";src:url(/fonts/figtree-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap}
+
+:root{
+  --night:#0B0A1E; --s1:#14132C; --s2:#1C1B3A; --s3:#272550;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+  --tx:#F3F2FF; --mut:#9C9AC4;
+  --blue:#4A86FF; --violet:#8B5CFF; --teal:#2EE6C5; --pink:#FF7391; --amber:#FFC24D;
+  --flow:linear-gradient(120deg,#4A86FF 0%,#8B5CFF 50%,#2EE6C5 100%);
+  --display:"Unbounded",ui-rounded,system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--night);color:var(--tx);font:16px/1.45 var(--body);overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.hide{display:none!important}
+
+.app{max-width:480px;margin:0 auto;padding:calc(14px + var(--top)) 16px calc(112px + var(--bot))}
+
+/* ---------- topo ---------- */
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;min-height:40px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.04em}
+.brand img{width:34px;height:34px;border-radius:10px;display:block}
+.hdr-r{display:flex;align-items:center;gap:10px;min-width:0}
+.tag{font-size:12px;font-weight:600;background:rgba(255,194,77,.14);color:var(--amber);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.who{font-size:12px;color:var(--mut);max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link{background:none;border:0;color:var(--teal);cursor:pointer;font-size:14px;font-weight:600;padding:8px 2px;min-height:40px}
+
+/* ---------- avisos ---------- */
+.notice{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.notice p{margin:0}.notice small{color:var(--mut);font-size:13px}
+.offline{background:rgba(255,194,77,.12);border:0;color:var(--amber);justify-content:center;text-align:center;font-weight:500}
+.x{background:none;border:0;color:var(--mut);font-size:22px;line-height:1;cursor:pointer;padding:6px 10px;min-height:40px}
+
+/* ---------- blocos ---------- */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:20px;margin-bottom:14px}
+.view{display:none}.view.on{display:block}
+h2{font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.03em;margin:0 0 6px;line-height:1.2}
+.lbl{color:var(--mut);font-size:14px}
+.k{color:var(--mut);font-size:13px}
+.pos{color:var(--teal)}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.msg{margin-top:14px;font-size:14px;word-break:break-word}
+.err{color:var(--pink)}.ok{color:var(--teal)}
+
+/* ---------- saldo (destaque) ---------- */
+.hero{position:relative;overflow:hidden;border-radius:30px;padding:22px 22px 18px;margin-bottom:14px;border:1.5px solid transparent;
+  background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--flow) border-box}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(280px circle at var(--mx,78%) var(--my,-10%),rgba(255,255,255,.13),transparent 62%)}
+.bal{font-family:var(--display);font-weight:700;font-size:clamp(30px,9.4vw,42px);letter-spacing:-.04em;line-height:1.1;margin:6px 0 2px;white-space:nowrap}
+.bal .dec{font-size:.5em;font-weight:500;color:var(--mut);letter-spacing:0}
+.bal .dec i{display:inline-block;width:.8em;text-align:center;font-style:normal}
+.bal .dec b{font-weight:500;display:inline-block;width:.35em;text-align:center}
+.sub{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px}
+.unit{font-weight:700;color:var(--tx);background:var(--s3);border-radius:99px;padding:2px 10px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.stats>div{display:flex;flex-direction:column;gap:2px;padding:0 12px;min-width:0}
+.stats>div:first-child{padding-left:0}
+.stats>div+div{border-left:1px solid var(--line)}
+.stats b{font-size:clamp(13px,4vw,15px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- botões ---------- */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.act{display:flex;flex-direction:column;gap:2px;text-align:left;padding:16px;border-radius:22px;border:1px solid var(--line2);background:var(--s1);cursor:pointer;font-weight:700;font-size:16px;min-height:76px;transition:transform .12s}
+.act span{font-size:13px;font-weight:500;color:var(--mut)}
+.act:active{transform:scale(.97)}
+.act.p{background:var(--flow);border-color:transparent;color:var(--night)}
+.act.p span{color:rgba(11,10,30,.72)}
+.btn{display:block;width:100%;min-height:52px;padding:14px;border:0;border-radius:18px;background:var(--flow);color:var(--night);font-weight:800;font-size:16px;cursor:pointer;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:var(--s2);color:var(--tx);border:1px solid var(--line2);font-weight:700}
+.btn.light{background:#fff;color:#1a1a2e}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- campos ---------- */
+label.lbl{display:block;margin:0 0 6px}
+input{width:100%;min-height:52px;padding:14px 16px;border-radius:16px;border:1px solid var(--line2);background:var(--night);font-size:16px}
+input::placeholder{color:#6d6b99}
+input:focus{outline:2px solid var(--teal);outline-offset:0;border-color:transparent}
+.field{margin-bottom:14px}
+.sep{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:16px 0}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- sacar ---------- */
+.amt{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line2);padding-bottom:6px;margin:4px 0 14px}
+.amt:focus-within{border-color:var(--teal)}
+.amt input{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.04em;border:0;background:transparent;padding:6px 0;min-height:0;outline:none;width:100%}
+.amt input:focus{outline:none}
+.amt span{font-weight:700;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:14px;cursor:pointer}
+.chip:active{background:var(--s3)}
+.recv{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:20px;padding:14px 16px;margin-top:16px;background:rgba(46,230,197,.09);border:1px solid rgba(46,230,197,.28)}
+.recv .k{display:block}
+.recv strong{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.03em;color:var(--teal)}
+.recv small{color:var(--mut);font-size:12px;text-align:right}
+.help{font-size:13px;color:var(--mut);margin-top:6px}
+
+/* ---------- depositar ---------- */
+.net{display:inline-flex;align-items:center;gap:8px;background:rgba(74,134,255,.14);color:#8fb3ff;font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px;margin-bottom:12px}
+.net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+code{display:block;background:var(--night);border:1px solid var(--line);padding:14px;border-radius:16px;font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;margin-bottom:12px}
+
+/* ---------- extrato ---------- */
+.tx{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tx:first-child{border-top:0}
+.ic{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.in{background:rgba(46,230,197,.13);color:var(--teal)}
+.ic.out{background:rgba(139,92,255,.18);color:#b49bff}
+.tx .m{flex:1;min-width:0}
+.tx .m b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .m span{font-size:12px;color:var(--mut)}
+.tx .r{text-align:right;white-space:nowrap}
+.tx .r b{display:block;font-weight:700;font-size:15px}
+.tx .r span{font-size:12px;color:var(--mut)}
+.st-ok{color:var(--teal)}.st-wait{color:var(--amber)}.st-bad{color:var(--pink)}
+.empty{color:var(--mut);font-size:14px;padding:6px 0 2px}
+
+/* ---------- entrada ---------- */
+.intro{padding:6px 2px 22px}
+.intro h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,8vw,32px);letter-spacing:-.045em;line-height:1.12;margin:0 0 10px}
+.intro p{margin:0;color:var(--mut);font-size:16px;max-width:34ch}
+
+/* ---------- menu inferior ---------- */
+nav{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--bot));width:min(calc(100% - 24px),456px);
+  display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:26px;
+  background:rgba(28,27,58,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line2)}
+nav button{background:none;border:0;border-radius:20px;color:var(--mut);padding:9px 0 7px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-height:56px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--tx);background:var(--s3)}
+nav button.on svg{stroke:var(--teal)}
+
+/* ---------- carteira ---------- */
+.spin{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--teal);vertical-align:-3px;margin-right:10px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.msg.load{color:var(--mut)}
+.tag-test{display:inline-block;font-size:12px;font-weight:700;background:rgba(46,230,197,.14);color:var(--teal);padding:3px 10px;border-radius:99px}
+.addr{display:flex;align-items:center;gap:10px;background:var(--night);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 14px;margin:12px 0}
+.addr code{flex:1;margin:0;padding:0;border:0;background:none;font-size:13px;min-width:0}
+.mini{min-height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+.tile{background:var(--night);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile .v{font-family:var(--display);font-weight:700;letter-spacing:-.03em;font-size:22px;margin-top:2px;word-break:break-all}
+.tile.eth .v{font-size:17px}
+.tile small{color:var(--mut);font-size:12px}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.links a,.msg a{color:var(--teal);font-weight:600;font-size:14px;text-decoration:none}
+.warn{background:rgba(255,194,77,.1);border:1px solid rgba(255,194,77,.25);border-radius:16px;padding:12px 14px;font-size:13px;color:var(--amber);margin:12px 0}
+.danger{color:var(--pink)}
+#w-export{margin-top:12px;min-height:0}
+a.tx{color:inherit;text-decoration:none}
+.soon .ic{background:var(--s2);color:var(--mut)}
+details.card>summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:-.03em;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"+";color:var(--teal);font-size:22px;line-height:1}
+details.card[open]>summary::after{content:"−"}
+.risk{margin:12px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+.risk li{margin:8px 0}
+.risk b{color:var(--tx)}
+.tiles .k{display:block}
+@media (max-width:460px){.who{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* suporte (estilo mensageiro) */
+#v-suporte{padding-bottom:0}
+.cw{display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--line);border-radius:24px;overflow:hidden;height:calc(100dvh - 210px - var(--top) - var(--bot));min-height:380px;margin-bottom:14px}
+.ch{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(120deg,rgba(74,134,255,.22),rgba(139,92,255,.2) 55%,rgba(46,230,197,.18));border-bottom:1px solid var(--line)}
+.ch .av{width:40px;height:40px;border-radius:50%;background:var(--flow);display:grid;place-items:center;font-family:var(--display);font-weight:700;color:var(--night);flex:none}
+.ch b{display:block;font-size:16px}.ch span{font-size:12.5px;color:var(--mut)}
+.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:14px 12px;overscroll-behavior:contain}
+.day{align-self:center;font-size:12px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+.bub{max-width:84%;padding:9px 13px;border-radius:18px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.bub small{display:block;margin-top:3px;font-size:11px;opacity:.7;text-align:right}
+.bub.me{align-self:flex-end;background:#2f5fd0;color:#fff;border-bottom-right-radius:5px}
+.bub.team,.bub.bot{align-self:flex-start;background:var(--s2);border:1px solid var(--line2);border-bottom-left-radius:5px}
+.bub .who{display:block;font-size:12px;font-weight:700;color:var(--teal);margin-bottom:2px}
+.bub.bot .who{color:var(--violet)}
+.rd{align-self:flex-end;font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px;margin:-2px 4px 4px}
+.rd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rd.ok{color:var(--teal)}
+.qr{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:92%;margin:2px 0 6px}
+.qr button{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--teal);background:transparent;color:var(--teal);font-weight:600;font-size:14px;cursor:pointer}
+.qr button:active{background:rgba(46,230,197,.14)}
+.cf{padding:8px 12px 12px;border-top:1px solid var(--line);background:var(--s1)}
+.cf .chk{margin:0 4px 8px;font-size:12px}
+.cin{display:flex;align-items:flex-end;gap:8px;background:var(--night);border:1px solid var(--line2);border-radius:24px;padding:6px 6px 6px 16px}
+.cin:focus-within{outline:2px solid var(--teal);border-color:transparent}
+.cin textarea{flex:1;min-height:0;height:24px;max-height:120px;border:0;background:transparent;padding:8px 0;margin:0;outline:0;border-radius:0;resize:none;font-size:16px;line-height:1.4}
+.cin textarea:focus{outline:0}
+.cin button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--flow);display:grid;place-items:center;cursor:pointer}
+.cin button:disabled{opacity:.5}.cin button svg{width:22px;height:22px;fill:var(--night)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mut)}
+.chk input{width:18px;min-height:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink);margin-left:6px;vertical-align:middle}
+textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line2);background:var(--night);color:var(--tx);font:inherit;font-size:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><img src="/icons/icon-192.png" alt="">Flex</div>
+    <div class="hdr-r">
+      <span id="who" class="who hide"></span>
+      <button id="helpBtn" class="link hide" data-go="suporte" type="button">Ajuda<span class="dot hide" id="helpDot" aria-label="resposta nova"></span></button>
+      <button id="out" class="link hide" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div id="off" class="notice offline hide" role="status">Sem conexão. O saldo pode estar desatualizado.</div>
+
+  <div id="inst" class="notice hide">
+    <p id="instTxt"><b>Instale o Flex</b><br><small>Abra direto da tela inicial, em tela cheia.</small></p>
+    <div style="display:flex;align-items:center;flex:none">
+      <button id="instBtn" class="btn" type="button" style="width:auto;min-height:40px;padding:0 16px;font-size:14px;border-radius:14px">Instalar</button>
+      <button id="instX" class="x" type="button" aria-label="Fechar">×</button>
+    </div>
+  </div>
+
+  <!-- ENTRAR -->
+  <section id="v-auth" class="view">
+    <div class="intro">
+      <h1>Seu dólar, na sua carteira.</h1>
+      <p>Só você controla a chave. Faça render num cofre quando quiser.</p>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label class="lbl" for="aEmail">E-mail</label>
+        <input id="aEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com">
+      </div>
+      <div class="field">
+        <label class="lbl" for="aPass">Senha</label>
+        <input id="aPass" type="password" autocomplete="current-password" placeholder="Sua senha">
+      </div>
+      <div class="row2">
+        <button class="btn" id="aIn" type="button">Entrar</button>
+        <button class="btn sec" id="aUp" type="button">Criar conta</button>
+      </div>
+      <div class="sep">ou</div>
+      <button class="btn light" id="aG" type="button">Continuar com Google</button>
+      <button class="link" id="aReset" type="button" style="margin-top:12px">Esqueci minha senha</button>
+      <div class="msg" id="aMsg" role="status"></div>
+    </div>
+  </section>
+
+  <!-- INÍCIO -->
+  <section id="v-home" class="view">
+    <div class="card hide" id="h-none">
+      <h2>Ative sua carteira</h2>
+      <div class="lbl" id="hNoneTxt" style="margin-bottom:14px"></div>
+      <button class="btn" id="hNoneBtn" data-go="carteira" type="button">Ativar carteira</button>
+    </div>
+    <div class="hero" id="hero">
+      <div class="lbl">Seu saldo total</div>
+      <div class="bal" id="bal">—</div>
+      <div class="sub"><span class="unit">USDC</span><span id="brlEst"></span></div>
+      <div class="stats">
+        <div><span class="k">Rendendo</span><b class="pos" id="sEarn">—</b></div>
+        <div><span class="k">Na carteira</span><b id="sWallet">—</b></div>
+        <div><span class="k">Taxa ao ano</span><b id="apy">—</b></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act p" data-go="render" type="button">Render<span>Cofre Morpho na Base</span></button>
+      <button class="act" data-go="depositar" type="button">Depositar<span>USDC na rede Base</span></button>
+    </div>
+    <div class="warn hide" id="h-backup" role="alert">Você já tem saldo e ainda não exportou a sua chave. <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Fazer o backup agora</button></div>
+    <div class="note hide" id="h-hint" style="margin:-2px 2px 14px">Comece em Depositar: envie USDC e um pouco de ETH, pela rede Base, para a sua carteira.</div>
+    <div class="card">
+      <h2>Últimas movimentações</h2>
+      <div id="hist"><div class="empty">Quando você depositar ou resgatar, aparece aqui.</div></div>
+      <div class="links"><a href="#" id="histLink" target="_blank" rel="noopener">Ver tudo no explorador</a></div>
+    </div>
+  </section>
+
+  <!-- RENDER -->
+  <section id="v-render" class="view">
+    <div class="card hide" id="r-need">
+      <h2>Ative sua carteira</h2>
+      <div class="lbl" id="rNeedTxt" style="margin-bottom:14px"></div>
+      <button class="btn" id="rNeedBtn" data-go="carteira" type="button">Ativar carteira</button>
+    </div>
+    <div id="r-main" class="hide">
+      <div class="warn hide" id="rEthWarn" role="alert">Sua carteira está sem ETH para pagar a taxa de rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar. Sem isso, depósito e resgate não funcionam.</div>
+      <div class="card">
+        <h2>Render</h2>
+        <div class="net" id="rVault">Cofre Steakhouse USDC · Morpho</div>
+        <div class="tiles">
+          <div class="tile"><span class="k">Seu saldo no cofre</span><div class="v" id="rBal">—</div><small>USDC</small></div>
+          <div class="tile eth"><span class="k">Taxa ao ano</span><div class="v" id="rApy">—</div><small id="rDay">Variável</small></div>
+        </div>
+        <div class="links">
+          <a href="#" id="rExplorer" target="_blank" rel="noopener">Ver o cofre</a>
+          <a href="#" id="rMorpho" target="_blank" rel="noopener">Taxa no Morpho</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Depositar no cofre</h2>
+        <div class="lbl">Na carteira: <b style="color:var(--tx)" id="rAvail">0,00</b> USDC</div>
+        <div class="amt">
+          <input id="rAmt" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Valor em USDC para depositar">
+          <span>USDC</span>
+        </div>
+        <div class="chips">
+          <button class="chip" data-t="dep" data-rp="25" type="button">25%</button>
+          <button class="chip" data-t="dep" data-rp="50" type="button">50%</button>
+          <button class="chip" data-t="dep" data-rp="75" type="button">75%</button>
+          <button class="chip" data-t="dep" data-rp="100" type="button">Tudo</button>
+        </div>
+        <button class="btn" id="rBtn" type="button" style="margin-top:16px">Depositar no cofre</button>
+        <div class="msg" id="rMsg" role="status"></div>
+        <div class="note">Você assina cada passo na sua carteira e paga a taxa da rede em ETH, na Base.</div>
+      </div>
+
+      <div class="card">
+        <h2>Resgatar</h2>
+        <div class="lbl">Disponível agora: <b style="color:var(--tx)" id="rwAvail">0,00</b> USDC</div>
+        <div class="amt">
+          <input id="rwAmt" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Valor em USDC para resgatar">
+          <span>USDC</span>
+        </div>
+        <div class="chips">
+          <button class="chip" data-t="wd" data-rp="25" type="button">25%</button>
+          <button class="chip" data-t="wd" data-rp="50" type="button">50%</button>
+          <button class="chip" data-t="wd" data-rp="75" type="button">75%</button>
+          <button class="chip" data-t="wd" data-rp="100" type="button">Tudo</button>
+        </div>
+        <button class="btn sec" id="rwBtn" type="button" style="margin-top:16px">Resgatar para a carteira</button>
+        <div class="msg" id="rwMsg" role="status"></div>
+      </div>
+
+      <details class="card">
+        <summary>Como funciona e riscos</summary>
+        <ul class="risk">
+          <li>Seu USDC é emprestado a mercados da <b>Morpho</b>, escolhidos pela <b>Steakhouse</b>, que gerencia o cofre. O que rende é o juro pago por quem toma emprestado.</li>
+          <li>A taxa <b>varia todo dia</b> e não é garantida. Não é poupança nem renda fixa.</li>
+          <li><b>Riscos:</b> falha no contrato, erro de quem gerencia o cofre, calote de tomadores e falta de liquidez. Se muita gente resgatar ao mesmo tempo, pode ser preciso esperar.</li>
+          <li>Ninguém garante o seu dinheiro, nem o Flex nem a Coinbase. O Flex não guarda nem move nada: cada operação é assinada por você.</li>
+          <li>Comece com um valor pequeno e teste um resgate antes de depositar mais.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- CARTEIRA -->
+  <section id="v-carteira" class="view">
+    <div id="w-load" class="card"><div class="lbl" role="status"><span class="spin" aria-hidden="true"></span>Carregando sua carteira…</div></div>
+
+    <div id="w-off" class="card hide">
+      <h2>Carteira ainda não configurada</h2>
+      <div class="lbl">Falta colar o Project ID da Coinbase no arquivo <b>wallet-config.js</b> e liberar o domínio do app no painel da Coinbase.</div>
+    </div>
+
+    <div id="w-login" class="card hide">
+      <span class="tag-test">Rede Base</span>
+      <h2 style="margin-top:10px">Crie sua carteira</h2>
+      <div class="lbl" style="margin-bottom:14px">Uma carteira só sua, que você pode levar para qualquer lugar. Enviamos um código por e-mail para ativar.</div>
+      <div class="field">
+        <label class="lbl" for="wEmail">E-mail</label>
+        <input id="wEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com">
+      </div>
+      <button class="btn" id="wSend" type="button">Enviar código</button>
+      <div id="w-code" class="hide" style="margin-top:16px">
+        <label class="lbl" for="wOtp">Código de 6 dígitos</label>
+        <input id="wOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="letter-spacing:.3em;font-weight:700;text-align:center;margin-bottom:14px">
+        <button class="btn" id="wVerify" type="button">Ativar carteira</button>
+      </div>
+      <div class="msg" id="wLoginMsg" role="status"></div>
+    </div>
+
+    <div id="w-main" class="hide">
+      <div class="card">
+        <span class="tag-test">Rede Base</span>
+        <h2 style="margin-top:10px">Sua carteira</h2>
+        <div class="addr"><code id="wAddr"></code><button class="mini" id="wCopy" type="button">Copiar</button></div>
+        <div class="tiles">
+          <div class="tile"><span class="k">USDC</span><div class="v" id="wUsdc">—</div></div>
+          <div class="tile eth"><span class="k">ETH (taxas)</span><div class="v" id="wEth">—</div></div>
+        </div>
+        <div class="links">
+          <a href="#" id="wExplorer" target="_blank" rel="noopener">Ver no explorador</a>
+          <button class="link" id="wRefresh" type="button" style="padding:0;min-height:0">Atualizar saldos</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Receber</h2>
+        <div id="wRecvLive">
+          <div class="lbl">Envie <b>USDC na rede Base</b> para o endereço acima. Mantenha também um pouco de ETH na Base para pagar as taxas, que custam centavos.</div>
+          <div class="warn">Enviar de outra rede, ou outro token, pode perder o dinheiro. Comece com um valor pequeno.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Enviar USDC</h2>
+        <div class="field" style="margin-top:12px">
+          <label class="lbl" for="wTo">Para o endereço</label>
+          <input id="wTo" placeholder="0x…" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="lbl" for="wValue">Valor em USDC</label>
+          <input id="wValue" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </div>
+        <button class="btn" id="wSendUsdc" type="button">Enviar</button>
+        <div class="msg" id="wSendMsg" role="status"></div>
+        <div class="note">Você paga a taxa da rede em ETH, na Base. Envios não podem ser desfeitos.</div>
+      </div>
+
+      <div class="card">
+        <h2>Sua chave</h2>
+        <div class="lbl">A chave é sua. Você pode exportá-la a qualquer momento e usar a mesma carteira em outro app.</div>
+        <div class="warn">Quem tiver a chave controla todo o saldo. Nunca envie para ninguém. O Flex não guarda a sua chave e não consegue recuperá-la: se você perder o acesso ao e-mail de login, só a chave exportada salva o seu dinheiro. Guarde uma cópia offline.</div>
+        <button class="btn sec" id="wExport" type="button">Exportar chave privada</button>
+        <div id="w-export"></div>
+        <div class="msg" id="wExportMsg" role="status"></div>
+      </div>
+
+      <button class="link danger" id="wOut" type="button">Desconectar carteira deste aparelho</button>
+    </div>
+  </section>
+
+  <!-- DEPOSITAR -->
+  <section id="v-depositar" class="view">
+    <div class="card">
+      <h2>Depositar</h2>
+      <div class="net">Rede <span>Base</span></div>
+      <div id="d-load" class="lbl" role="status"><span class="spin" aria-hidden="true"></span>Carregando o endereço da sua carteira…</div>
+      <div id="d-ready" class="hide">
+        <div class="lbl">Envie <b>USDC</b> ou <b>ETH</b> na rede Base para o endereço da sua carteira:</div>
+        <code id="dAddr"></code>
+        <button class="btn sec" id="dCopy" type="button">Copiar endereço</button>
+        <div class="warn">Envie só pela rede Base. Enviar de outra rede pode perder o dinheiro. Comece com um valor pequeno.</div>
+        <div class="links">
+          <a href="#" id="dExplorer" target="_blank" rel="noopener">Ver no explorador</a>
+          <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Ver saldos na carteira</button>
+        </div>
+      </div>
+      <div id="d-none" class="hide">
+        <div class="lbl" style="margin-bottom:14px">Ative sua carteira para ver o endereço de depósito. Leva um minuto.</div>
+        <button class="btn" data-go="carteira" type="button">Ativar carteira</button>
+      </div>
+      <div id="d-off" class="hide"><div class="lbl">A carteira ainda não está configurada.</div></div>
+      <div id="d-err" class="hide">
+        <div class="msg err" id="dErr"></div>
+        <button class="btn sec" id="dRetry" type="button" style="margin-top:14px">Tentar de novo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUPORTE -->
+  <section id="v-suporte" class="view">
+    <div class="cw">
+      <div class="ch"><div class="av" aria-hidden="true">F</div><div><b>Suporte Flex</b><span>Respondemos por aqui</span></div></div>
+      <div id="sChat" class="chat" role="log" aria-live="polite"></div>
+      <div class="cf">
+        <label class="chk"><input type="checkbox" id="sAddr"><span>Compartilhar o endereço da minha carteira com a equipe</span></label>
+        <div class="cin">
+          <textarea id="sText" rows="1" maxlength="2000" placeholder="Escreva a sua mensagem…" aria-label="Mensagem para o suporte"></textarea>
+          <button id="sSend" type="button" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg></button>
+        </div>
+        <div class="msg" id="sMsg" role="status" style="margin:8px 4px 0"></div>
+      </div>
+    </div>
+    <div class="warn">A equipe nunca pede sua chave privada, a senha nem o código do e-mail. Não envie esses dados aqui.</div>
+  </section>
+
+  <!-- PIX -->
+  <section id="v-pix" class="view">
+    <div class="card soon">
+      <h2>Pix</h2>
+      <div class="lbl" style="margin-bottom:8px">Ainda não está disponível. Quando estiver, aparece aqui.</div>
+      <div class="tx"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg></div><div class="m"><b>Depositar por Pix</b><span>Reais viram USDC direto na sua carteira.</span></div></div>
+      <div class="tx"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></div><div class="m"><b>Sacar para o Pix</b><span>USDC vira reais na sua chave Pix.</span></div></div>
+    </div>
+    <div class="card">
+      <h2>Enquanto isso</h2>
+      <div class="lbl">Resgate do cofre para a carteira em Render. Da carteira, você envia o USDC para onde quiser.</div>
+      <div class="links"><button class="link" data-go="render" type="button" style="padding:0;min-height:0">Ir para Render</button><button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Ir para Carteira</button></div>
+    </div>
+  </section>
+</div>
+
+<nav id="nav" class="hide" aria-label="Principal">
+  <button data-go="home" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-go="render" type="button"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Render</button>
+  <button data-go="depositar" type="button"><svg viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg>Depositar</button>
+  <button data-go="carteira" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7V6a2 2 0 0 1 2-2h11M16 14h.01"/></svg>Carteira</button>
+  <button data-go="pix" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg>Pix</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const nf=(n,d)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- navegação ---------- */
+function go(tab){
+  if(!$('v-'+tab)) tab='home';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
+  try{history.replaceState(null,'',tab==='home'?'/':'/?tab='+tab)}catch(e){}
+  window.scrollTo(0,0);
+  if(tab!=='suporte') supportClose();
+  if(tab==='suporte') supportOpen();
+  if(tab==='carteira') initWallet();
+  if(tab==='depositar') loadDeposit();
+  if((tab==='home'||tab==='render') && signedIn) refreshAll();
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]'); if(t) go(t.dataset.go)});
+
+/* ---------- unidades (6 casas) ---------- */
+const unitsOf=s=>{const [i,d='']=String(s).split('.');return BigInt(i+d.padEnd(6,'0').slice(0,6))};
+function unitsStr(u){const s=u.toString().padStart(7,'0');const i=s.slice(0,-6),d=s.slice(-6).replace(/0+$/,'');return i+(d?','+d:'')}
+
+/* ---------- dados reais (lidos da blockchain) ---------- */
+function backedUp(){try{return localStorage.getItem('flexBackup')==='1'}catch(e){return false}}
+const MIN_ETH=50000000000000n; /* 0,00005 ETH: folga para aprovar + depositar na Base */
+let P=null, apyV=null, rate=null, act=null, actFail=false, gate='load', busyOp=false, refreshing=null;
+const GATE_TXT={
+  off:'A carteira ainda não está configurada.',
+  login:'Para ver seu saldo e começar a render, ative sua carteira. Leva um minuto.',
+  err:'Não foi possível carregar a carteira agora. Verifique a conexão e tente de novo.'
+};
+function balHTML(v){
+  const [i,d]=v.toFixed(6).split('.');
+  return nf(Number(i),0)+'<span class="dec"><b>,</b>'+d.split('').map(c=>'<i>'+c+'</i>').join('')+'</span>';
+}
+async function ensureAddr(){
+  const r=await wEnsure();
+  if(r.off) return 'off';
+  if(!(await W.isSignedIn())) return 'login';
+  wAddr=wAddr||await W.address();
+  return wAddr?'ok':'login';
+}
+function renderGate(){
+  const ok=gate==='ok', txt=GATE_TXT[gate]||'';
+  $('h-none').classList.toggle('hide',ok||gate==='load');
+  $('hero').classList.toggle('hide',!ok&&gate!=='load');
+  $('r-need').classList.toggle('hide',ok||gate==='load');
+  $('r-main').classList.toggle('hide',!ok);
+  $('hNoneTxt').textContent=txt; $('rNeedTxt').textContent=txt;
+  const retry=gate==='err';
+  $('hNoneBtn').textContent=$('rNeedBtn').textContent=retry?'Tentar de novo':'Ativar carteira';
+  $('hNoneBtn').dataset.go=$('rNeedBtn').dataset.go=retry?'':'carteira';
+  if(gate==='off'){$('hNoneBtn').classList.add('hide');$('rNeedBtn').classList.add('hide')}
+  else{$('hNoneBtn').classList.remove('hide');$('rNeedBtn').classList.remove('hide')}
+}
+function renderAll(){
+  renderGate();
+  if(gate!=='ok') return;
+  const has=!!P;
+  const total=has?Number(P.usdc)+Number(P.vaultAssets):0;
+  $('bal').innerHTML=has?balHTML(total):'—';
+  $('brlEst').textContent=has&&rate?(total>0?'≈ '+brl(total*rate)+' · ':'')+'1 USDC ≈ '+brl(rate)+' (aprox.)':'';
+  $('sEarn').textContent=has?fmt(P.vaultAssets):'—';
+  $('sWallet').textContent=has?fmt(P.usdc):'—';
+  const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
+  $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;
+  $('rDay').textContent=apyV!==null?'Média de 7 dias · variável':'Variável, não garantida';
+  $('rBal').textContent=has?fmt(P.vaultAssets):'—';
+  $('rAvail').textContent=has?fmt(P.usdc):'—';
+  $('rwAvail').textContent=has?fmt(P.withdrawable):'—';
+  $('h-hint').classList.toggle('hide',!(has&&P.usdcUnits===0n&&P.assetsUnits===0n));
+  if(W){ $('rExplorer').href=W.vault.explorerUrl; $('rMorpho').href=W.vault.morphoUrl; $('histLink').href=W.chain.explorer+'/address/'+wAddr; }
+  $('h-backup').classList.toggle('hide',!(has&&total>0&&!backedUp()));
+  $('rEthWarn').classList.toggle('hide',!(has&&P.ethWei<MIN_ETH));
+  drawActivity();
+}
+function refreshAll(){
+  if(refreshing) return refreshing;
+  refreshing=(async()=>{
+    try{ gate=await ensureAddr() }catch(e){ gate='err' }
+    if(gate!=='ok'){ P=null; renderAll(); return }
+    try{ P=await W.portfolio(wAddr) }catch(e){ P=null }
+    renderAll();
+    W.apy().then(x=>{apyV=x;renderAll()}).catch(()=>{});
+    W.usdBrl().then(x=>{rate=x;renderAll()}).catch(()=>{});
+    loadActivity();
+  })().finally(()=>{refreshing=null});
+  return refreshing;
+}
+$('hNoneBtn').addEventListener('click',()=>{ if(gate==='err') refreshAll() });
+$('rNeedBtn').addEventListener('click',()=>{ if(gate==='err') refreshAll() });
+
+/* ---------- movimentações ---------- */
+const I_IN='<svg viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg>';
+const I_OUT='<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const KIND={
+  'in':['Recebido','in',1],'out':['Enviado','out',-1],
+  'vault-in':['Depositado no cofre','out',-1],'vault-out':['Resgatado do cofre','in',1]
+};
+async function loadActivity(){
+  try{ act=await W.activity(wAddr); actFail=false }catch(e){ actFail=true }
+  drawActivity();
+}
+function drawActivity(){
+  const el=$('hist');
+  if(gate!=='ok'){ el.innerHTML=''; return }
+  if(actFail&&!act){ el.innerHTML='<div class="empty">Não foi possível carregar o histórico agora. Veja no explorador abaixo.</div>'; return }
+  if(!act){ el.innerHTML='<div class="empty">Carregando…</div>'; return }
+  if(!act.length){ el.innerHTML='<div class="empty">Quando você depositar ou resgatar, aparece aqui.</div>'; return }
+  el.innerHTML=act.slice(0,8).map(e=>{
+    const k=KIND[e.kind]||['Movimentação','in',1];
+    const d=e.ts?new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'';
+    const who=e.other?' · '+esc(e.other.slice(0,6)+'…'+e.other.slice(-4)):'';
+    return '<div class="tx"><div class="ic '+k[1]+'">'+(k[2]>0?I_IN:I_OUT)+'</div><div class="m"><b>'+k[0]+'</b><span>'+d+who+'</span></div><div class="r"><b>'+(k[2]>0?'+':'−')+fmt(e.amount)+'</b><span>USDC</span></div></div>';
+  }).join('');
+}
+
+/* ---------- render: depositar / resgatar ---------- */
+document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{
+  if(!P) return;
+  const pct=BigInt(c.dataset.rp), dep=c.dataset.t==='dep';
+  const base=dep?P.usdcUnits:unitsOf(P.withdrawable);
+  $(dep?'rAmt':'rwAmt').value=unitsStr(pct===100n?base:base*pct/100n);
+});
+function setBusy(b){ busyOp=b; ['rBtn','rwBtn'].forEach(id=>$(id).disabled=b) }
+const STEP={approve:'Passo 1: autorize o USDC na sua carteira…',wait:'Aguardando a confirmação da rede…',deposit:'Assinando o depósito…',withdraw:'Assinando o resgate…'};
+function stepMsg(m){return s=>{ let t=STEP[s.step]||'Processando…'; if(s.total>1&&s.step==='deposit') t='Passo '+s.n+' de '+s.total+': '+t; wLoad(m,t) }}
+function doneMsg(m,text,hash){
+  m.className='msg ok'; m.textContent=text+' ';
+  if(hash){const a=document.createElement('a');a.href=W.chain.explorer+'/tx/'+hash;a.target='_blank';a.rel='noopener';a.textContent='Ver no explorador';m.appendChild(a)}
+}
+async function runOp(btn,m,label,fn){
+  if(busyOp||!P) return;
+  setBusy(true); const old=btn.textContent; btn.textContent=label;
+  try{ await fn() }
+  catch(e){
+    if(e&&e.code==='SESSION_EXPIRED'){ wMsg(m,'Sua sessão da carteira expirou. Vá em Carteira e entre de novo com o código do e-mail.',false); gate='login'; wAddr=null; renderAll() }
+    else if(e&&e.code==='PENDING'){ doneMsg(m,'Enviado, mas a rede ainda não confirmou. Confira o andamento:',e.hash); setTimeout(refreshAll,8000) }
+    else wMsg(m,wErr(e),false);
+  }
+  btn.textContent=old; setBusy(false);
+}
+$('rBtn').onclick=()=>{
+  const m=$('rMsg'), v=$('rAmt').value; m.textContent=''; m.className='msg';
+  if(!P){wMsg(m,'Aguarde o carregamento dos saldos.',false);return}
+  const bad=W.validateDeposit(v,P);
+  if(bad){wMsg(m,bad,false);return}
+  if(P.ethWei<MIN_ETH){wMsg(m,'Falta ETH na carteira para pagar a taxa de rede. Envie cerca de US$ 1 em ETH (rede Base) pela aba Depositar.',false);return}
+  if(!confirm('Depositar '+v.replace('.',',')+' USDC no cofre Steakhouse USDC (Morpho, rede Base)?\n\nA taxa de rendimento varia e não é garantida. Há risco de perda (falha de contrato, de quem gerencia o cofre ou de tomadores). Você poderá resgatar quando houver liquidez.')) return;
+  runOp($('rBtn'),m,'Depositando…',async()=>{
+    const h=await W.deposit(v,stepMsg(m));
+    $('rAmt').value=''; doneMsg(m,'Depósito confirmado.',h); await refreshAll();
+  });
+};
+$('rwBtn').onclick=()=>{
+  const m=$('rwMsg'), v=$('rwAmt').value; m.textContent=''; m.className='msg';
+  if(!P){wMsg(m,'Aguarde o carregamento dos saldos.',false);return}
+  const all=P.sharesUnits>0n && ($('rwAmt').value.trim()==='' ? false : parseAmountUI(v)===P.assetsUnits);
+  const bad=W.validateWithdraw(v,all,P);
+  if(bad){wMsg(m,bad,false);return}
+  if(P.ethWei<MIN_ETH){wMsg(m,'Falta ETH na carteira para pagar a taxa de rede. Envie cerca de US$ 1 em ETH (rede Base) pela aba Depositar.',false);return}
+  if(!confirm('Resgatar '+(all?'todo o saldo ('+fmt(P.vaultAssets)+')':v.replace('.',','))+' USDC do cofre para a sua carteira?')) return;
+  runOp($('rwBtn'),m,'Resgatando…',async()=>{
+    const h=await W.withdraw(v,all,stepMsg(m));
+    $('rwAmt').value=''; doneMsg(m,'Resgate confirmado. O USDC voltou para a sua carteira.',h); await refreshAll();
+  });
+};
+function parseAmountUI(s){
+  let t=String(s||'').trim().replace(',','.'); if(!/^\d+(\.\d{1,6})?$/.test(t)) return null; return unitsOf(t);
+}
+
+
+/* ---------- suporte ---------- */
+const FAQ={
+  'Onde está meu dinheiro?':'Na sua carteira e, se você depositou, no cofre. Tudo na rede Base. O Flex não guarda o seu dinheiro: os saldos são lidos da blockchain.',
+  'Preciso de ETH?':'Sim, para a taxa da rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar.',
+  'Quanto rende?':'A taxa do cofre varia e não é garantida, e há risco de perda. Os detalhes estão em Render, em "Como funciona e riscos".',
+  'Como resgatar?':'Em Render, use Resgatar. O USDC volta para a sua carteira, desde que o cofre tenha liquidez.',
+  'Enviei pela rede errada':'Conte aqui, com o endereço da transação, e a equipe olha. Não há garantia de recuperação.',
+  'Perdi meu e-mail':'Só a chave privada exportada recupera a carteira. Se você exportou, guarde-a. Se não, fale com a equipe.',
+  'E o Pix?':'Ainda não está disponível. Quando estiver, aparece na aba Pix.'
+};
+let sMsgs=[], sReadAt=0, sLocal=[], sTimer=null, sBusy=false, sFirst=true, sTick=0, sActive=Date.now(), sGreeted=false;
+const SEEN_KEY='flexSeen';
+const seenTs=()=>{try{return Number(localStorage.getItem(SEEN_KEY)||0)}catch(e){return 0}};
+async function sApi(opts){
+  const tok=window.getToken?await window.getToken():null;
+  if(!tok) throw new Error('Entre na sua conta para falar com o suporte.');
+  const r=await fetch('/api/support',{...opts,headers:{'content-type':'application/json',Authorization:'Bearer '+tok}});
+  let j={}; try{j=await r.json()}catch(e){}
+  if(!r.ok) throw new Error(j.error||'Não foi possível falar com o suporte agora.');
+  return j;
+}
+const latestTeamTs=()=>sMsgs.reduce((t,m)=>m.from==='admin'?Math.max(t,Date.parse(m.ts)||0):t,0);
+function updateDot(){ $('helpDot').classList.toggle('hide',!(latestTeamTs()>seenTs()) || $('v-suporte').classList.contains('on')) }
+function dayLabel(ts){
+  const d=new Date(ts), n=new Date(), s=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(), diff=Math.round((s(n)-s(d))/86400000);
+  if(diff===0) return 'Hoje'; if(diff===1) return 'Ontem';
+  const t=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}); return t.charAt(0).toUpperCase()+t.slice(1);
+}
+const hhmm=ts=>new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const I_CHECK='<svg viewBox="0 0 24 24"><path d="M2 13l4 4L14 8M10 15l2 2L22 8"/></svg>';
+function chip(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
+function drawChat(){
+  const el=$('sChat'), near=el.scrollHeight-el.scrollTop-el.clientHeight<90;
+  el.textContent='';
+  const items=[
+    ...sMsgs.map(m=>({kind:m.from==='admin'?'team':'me',text:m.text,ts:Date.parse(m.ts)||0,pending:m.pending})),
+    ...sLocal
+  ].sort((x,y)=>x.ts-y.ts);
+  const bub=(it)=>{
+    const b=document.createElement('div'); b.className='bub '+it.kind;
+    if(it.kind==='team'||it.kind==='bot'){ const w=document.createElement('span'); w.className='who'; w.textContent=it.kind==='team'?'Equipe Flex':'Assistente Flex'; b.appendChild(w) }
+    b.appendChild(document.createTextNode(it.text));
+    const s=document.createElement('small'); s.textContent=it.pending?'Enviando…':hhmm(it.ts); b.appendChild(s);
+    return b;
+  };
+  // boas-vindas (só no app, não é gravada)
+  const hi=document.createElement('div'); hi.className='bub bot';
+  const w=document.createElement('span'); w.className='who'; w.textContent='Assistente Flex'; hi.appendChild(w);
+  hi.appendChild(document.createTextNode('Olá! Escolha um assunto abaixo ou escreva a sua mensagem. A equipe responde por aqui.')); el.appendChild(hi);
+  const qr=document.createElement('div'); qr.className='qr';
+  Object.keys(FAQ).forEach(q=>qr.appendChild(chip(q,()=>askFaq(q))));
+  el.appendChild(qr);
+  let lastDay='', lastMeIdx=-1;
+  items.forEach((it,i)=>{ if(it.kind==='me') lastMeIdx=i });
+  items.forEach((it,i)=>{
+    const dl=dayLabel(it.ts);
+    if(dl!==lastDay){ const d=document.createElement('div'); d.className='day'; d.textContent=dl; el.appendChild(d); lastDay=dl }
+    el.appendChild(bub(it));
+    if(it.kind==='bot'&&it.chips){ const q=document.createElement('div'); q.className='qr'; q.appendChild(chip('Falar com a equipe',()=>$('sText').focus())); el.appendChild(q) }
+    if(i===lastMeIdx&&!it.pending){ const r=document.createElement('div'); const read=sReadAt>=it.ts&&sReadAt>0; r.className='rd'+(read?' ok':''); r.innerHTML=read?I_CHECK+'Lido':'Enviado'; el.appendChild(r) }
+  });
+  if(near||sFirst) el.scrollTop=el.scrollHeight;
+}
+function askFaq(q){
+  const now=Date.now();
+  sLocal.push({kind:'me',text:q,ts:now,local:true},{kind:'bot',text:FAQ[q],ts:now+1,chips:true});
+  sFirst=true; drawChat(); sFirst=false;
+}
+async function loadSupport(quiet){
+  if(sBusy) return;
+  try{
+    const j=await sApi({method:'GET'}); sMsgs=j.messages||[]; sReadAt=j.readAt?Date.parse(j.readAt)||0:0;
+    if($('v-suporte').classList.contains('on')){ drawChat(); sFirst=false; try{localStorage.setItem(SEEN_KEY,String(Math.max(latestTeamTs(),seenTs())))}catch(e){} }
+    updateDot();
+  }catch(e){ if(!quiet) wMsg($('sMsg'),e.message,false) }
+}
+function supportOpen(){
+  sFirst=true; sActive=Date.now(); $('sMsg').textContent=''; $('sMsg').className='msg'; drawChat(); loadSupport(false);
+  clearInterval(sTimer);
+  // 3 s com a conversa ativa; depois de 2 min parado, 9 s
+  sTimer=setInterval(()=>{ if(document.hidden) return; sTick++; if(Date.now()-sActive>120000 && sTick%3) return; loadSupport(true) },3000);
+  updateDot();
+}
+function supportClose(){ clearInterval(sTimer); sTimer=null }
+function growBox(){ const b=$('sText'); b.style.height='24px'; b.style.height=Math.min(b.scrollHeight,120)+'px' }
+$('sText').addEventListener('input',()=>{ growBox(); sActive=Date.now() });
+$('sText').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){ e.preventDefault(); $('sSend').click() } });
+$('sSend').onclick=async()=>{
+  const m=$('sMsg'), box=$('sText'), text=box.value.trim();
+  m.textContent=''; m.className='msg';
+  if(!text||sBusy) return;
+  sBusy=true; sActive=Date.now(); $('sSend').disabled=true;
+  const tmp={from:'user',text,ts:new Date().toISOString(),pending:true}; sMsgs.push(tmp); box.value=''; growBox(); sFirst=true; drawChat(); sFirst=false;
+  try{
+    const body={text}; if($('sAddr').checked && wAddr) body.addr=wAddr;
+    const j=await sApi({method:'POST',body:JSON.stringify(body)});
+    sMsgs[sMsgs.indexOf(tmp)]=j.message;
+    if(!sGreeted && !sMsgs.some(x=>x.from==='admin')){ sGreeted=true; sLocal.push({kind:'bot',text:'Recebemos a sua mensagem. A equipe responde aqui na conversa. Você também verá um aviso em Ajuda quando chegar a resposta.',ts:Date.now()}) }
+  }catch(e){ sMsgs.splice(sMsgs.indexOf(tmp),1); box.value=text; growBox(); wMsg(m,e.message,false) }
+  sBusy=false; $('sSend').disabled=false; drawChat();
+};
+/* aviso de resposta nova (sem abrir o chat) */
+let sBadgeTimer=null;
+function startBadge(){ clearInterval(sBadgeTimer); loadSupport(true); sBadgeTimer=setInterval(()=>{ if(!document.hidden && !$('v-suporte').classList.contains('on')) loadSupport(true) },60000) }
+function stopBadge(){ clearInterval(sBadgeTimer); sBadgeTimer=null; supportClose(); sMsgs=[]; sLocal=[]; sReadAt=0; sGreeted=false; $('helpDot').classList.add('hide') }
+
+/* ---------- depósito ---------- */
+$('dCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('dAddr').textContent);$('dCopy').textContent='Endereço copiado'}
+  catch(e){$('dCopy').textContent='Selecione e copie o endereço'}
+  setTimeout(()=>$('dCopy').textContent='Copiar endereço',2000);
+};
+const dShow=id=>['d-load','d-ready','d-none','d-off','d-err'].forEach(x=>$(x).classList.toggle('hide',x!==id));
+async function loadDeposit(){
+  dShow('d-load');
+  try{
+    const r=await wEnsure();
+    if(r.off){ dShow('d-off'); return }
+    const a=await W.address();
+    if(!a){ dShow('d-none'); return }
+    $('dAddr').textContent=a; $('dExplorer').href=W.chain.explorer+'/address/'+a; dShow('d-ready');
+  }catch(e){ $('dErr').textContent='Não foi possível carregar a carteira: '+wErr(e); dShow('d-err') }
+}
+$('dRetry').onclick=loadDeposit;
+
+/* ---------- carteira (Base Mainnet) ---------- */
+let W=null, wAddr=null, wBal=null, wBusy=false, wStarted=false;
+const wShow=id=>['w-load','w-off','w-login','w-main'].forEach(x=>$(x).classList.toggle('hide',x!==id));
+const wMsg=(el,text,ok)=>{el.className='msg '+(ok?'ok':'err');el.textContent=text};
+function wLoad(el,text){el.className='msg load';el.textContent='';const i=document.createElement('span');i.className='spin';i.setAttribute('aria-hidden','true');el.append(i,text)}
+const short=a=>a.slice(0,6)+'…'+a.slice(-4);
+function wErr(e){const m=(e&&e.message)||'';if(/dynamically imported|Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem conexão ou bloqueio do navegador. Verifique a internet e tente de novo.';return m&&m.length<140?m:'Algo deu errado. Tente de novo.'}
+
+let wReady=null;
+/* Modo proxy (login em navegadores com anti-rastreamento): ative com /?proxy=1, desative com /?proxy=0, ou walletConfig.useProxy. */
+function useProxy(cfg){
+  try{
+    const q=new URLSearchParams(location.search).get('proxy');
+    if(q==='1'||q==='0') localStorage.setItem('flexProxy',q);
+    const s=localStorage.getItem('flexProxy');
+    if(s) return s==='1';
+  }catch(e){}
+  return !!(cfg&&cfg.useProxy);
+}
+async function wEnsure(){
+  if(!wReady) wReady=(async()=>{
+    const cfg=(await import('/wallet-config.js')).walletConfig;
+    if(!cfg||!cfg.cdpProjectId||String(cfg.cdpProjectId).startsWith('COLE')) return {off:true};
+    const mod=(await import('/wallet.js')).default;
+    await mod.init(cfg.cdpProjectId,{proxy:useProxy(cfg)});
+    W=mod; return {off:false};
+  })().catch(e=>{wReady=null;throw e});
+  return wReady;
+}
+async function initWallet(){
+  if(wStarted){ if(W && wAddr) refreshWallet(); return }
+  wStarted=true; wShow('w-load');
+  try{
+    const r=await wEnsure();
+    if(r.off){ wShow('w-off'); wStarted=false; return }
+    if(await W.isSignedIn()){ await openWallet() } else { $('wEmail').value=$('wEmail').value||window.flexEmail||''; wShow('w-login') }
+  }catch(e){
+    wStarted=false; wShow('w-login');
+    wMsg($('wLoginMsg'),'Não foi possível carregar a carteira: '+wErr(e),false);
+  }
+}
+async function openWallet(){
+  wAddr=await W.address();
+  if(!wAddr){ wShow('w-login'); return }
+  $('wAddr').textContent=wAddr;
+  $('wExplorer').href=W.chain.explorer+'/address/'+wAddr;
+  wShow('w-main'); refreshWallet(); if(signedIn) refreshAll();
+}
+async function refreshWallet(){
+  try{
+    wBal=await W.balances(wAddr);
+    $('wUsdc').textContent=Number(wBal.usdc).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
+    $('wEth').textContent=Number(wBal.eth).toLocaleString('pt-BR',{maximumFractionDigits:6});
+  }catch(e){ $('wUsdc').textContent='—'; $('wEth').textContent='—' }
+}
+$('wSend').onclick=async()=>{
+  const email=$('wEmail').value.trim(), m=$('wLoginMsg');
+  if(!email){wMsg(m,'Digite seu e-mail.',false);return}
+  $('wSend').disabled=true; wLoad(m,'Enviando o código…');
+  try{ await W.startEmail(email); $('w-code').classList.remove('hide'); $('wOtp').focus(); wMsg(m,'Enviamos um código para '+email+'.',true) }
+  catch(e){ wMsg(m,wErr(e),false) }
+  $('wSend').disabled=false;
+};
+$('wVerify').onclick=async()=>{
+  const m=$('wLoginMsg'); $('wVerify').disabled=true; wLoad(m,'Criando sua carteira. Isso leva alguns segundos.');
+  try{ await W.verifyCode($('wOtp').value); $('wOtp').value=''; $('w-code').classList.add('hide'); m.textContent=''; m.className='msg'; await openWallet() }
+  catch(e){ wMsg(m,wErr(e),false) }
+  $('wVerify').disabled=false;
+};
+$('wCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(wAddr);$('wCopy').textContent='Copiado'}catch(e){$('wCopy').textContent='Selecione'}
+  setTimeout(()=>$('wCopy').textContent='Copiar',1800);
+};
+$('wRefresh').onclick=refreshWallet;
+$('wSendUsdc').onclick=async()=>{
+  if(wBusy) return;
+  const m=$('wSendMsg'), to=$('wTo').value.trim(), v=$('wValue').value;
+  m.textContent='';
+  const bad=W.validateSend(to,v,wBal&&wBal.usdcUnits);
+  if(bad){wMsg(m,bad,false);return}
+  if(wBal && wBal.ethWei===0n){wMsg(m,'Você precisa de um pouco de ETH na rede Base para pagar a taxa. Veja “Receber” acima.',false);return}
+  if(!confirm('Enviar '+v.replace(',','.')+' USDC na rede Base para:\n\n'+to+'\n\nConfira o endereço inteiro. Envios não podem ser desfeitos.')) return;
+  wBusy=true; $('wSendUsdc').disabled=true; $('wSendUsdc').textContent='Enviando…';
+  wLoad(m,'Enviando. Pode levar alguns segundos.');
+  try{
+    const hash=await W.sendUsdc(to,v);
+    m.className='msg ok'; m.textContent='Enviado. ';
+    const a=document.createElement('a'); a.href=W.chain.explorer+'/tx/'+hash; a.target='_blank'; a.rel='noopener'; a.textContent='Ver no explorador';
+    m.appendChild(a); $('wValue').value=''; setTimeout(refreshWallet,4000);
+  }catch(e){ if(e&&e.code==='SESSION_EXPIRED') await sessionExpired(); else wMsg(m,wErr(e),false) }
+  wBusy=false; $('wSendUsdc').disabled=false; $('wSendUsdc').textContent='Enviar';
+};
+let exportCleanup=null, exportBusy=false;
+function resetExport(){ if(exportCleanup){try{exportCleanup()}catch(e){}} exportCleanup=null; $('w-export').textContent=''; $('wExport').textContent='Exportar chave privada'; }
+async function sessionExpired(){ wAddr=null; wBal=null; resetExport(); wShow('w-login'); wMsg($('wLoginMsg'),'Sua sessão da carteira expirou. Entre de novo com o código do e-mail.',false); }
+$('wExport').onclick=async()=>{
+  if(exportBusy) return;
+  const m=$('wExportMsg'); m.textContent='';
+  if(exportCleanup){ resetExport(); return }
+  exportBusy=true; $('wExport').disabled=true; $('wExport').textContent='Abrindo janela segura…';
+  wLoad(m,'Abrindo a janela segura da Coinbase. Isso leva alguns segundos.');
+  try{
+    const r=await W.exportKey($('w-export'),(status,msg)=>{
+      if(status==='ready') { try{localStorage.setItem('flexBackup','1')}catch(e){} $('wExport').disabled=false; $('wExport').textContent='Fechar'; wMsg(m,'Toque em “Copiar chave privada” acima.',true) }
+      else if(status==='success') wMsg(m,'Chave copiada. Cole em outra carteira, como a MetaMask, para conferir que é a mesma conta.',true);
+      else if(status==='error'){ resetExport(); $('wExport').disabled=false; wMsg(m,msg||'Não foi possível exportar a chave.',false) }
+    });
+    exportCleanup=r.cleanup;
+  }catch(e){
+    resetExport();
+    if(e&&e.code==='SESSION_EXPIRED') await sessionExpired(); else wMsg(m,wErr(e),false);
+  }
+  exportBusy=false; $('wExport').disabled=false;
+  if(exportCleanup && $('wExport').textContent==='Abrindo janela segura…') $('wExport').textContent='Fechar';
+};
+function wipeWallet(){ wAddr=null; wBal=null; P=null; act=null; apyV=null; wStarted=false; resetExport(); }
+$('wOut').onclick=async()=>{
+  try{ if(W) await W.signOut() }catch(e){}
+  wipeWallet(); gate='login'; renderAll(); $('w-code').classList.add('hide'); wShow('w-login');
+};
+
+/* ---------- brilho do cartão (segue o dedo) ---------- */
+const hero=$('hero');
+hero.addEventListener('pointermove',e=>{
+  const r=hero.getBoundingClientRect();
+  hero.style.setProperty('--mx',(e.clientX-r.left)+'px');
+  hero.style.setProperty('--my',(e.clientY-r.top)+'px');
+});
+hero.addEventListener('pointerleave',()=>{hero.style.removeProperty('--mx');hero.style.removeProperty('--my')});
+
+/* ---------- instalação (PWA) ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function dismissed(){try{return localStorage.getItem('instX')==='1'}catch(e){return false}}
+function showInstall(){ if(!standalone&&!dismissed()&&signedIn) $('inst').classList.remove('hide') }
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInstall()});
+window.addEventListener('appinstalled',()=>$('inst').classList.add('hide'));
+$('instBtn').onclick=async()=>{
+  if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('inst').classList.add('hide')}
+};
+$('instX').onclick=()=>{$('inst').classList.add('hide');try{localStorage.setItem('instX','1')}catch(e){}};
+if(ios&&!standalone){
+  $('instTxt').innerHTML='<b>Instale o Flex</b><br><small>Toque em Compartilhar e depois em “Adicionar à Tela de Início”.</small>';
+  $('instBtn').classList.add('hide');
+}
+window.addEventListener('offline',()=>$('off').classList.remove('hide'));
+window.addEventListener('online',()=>{ $('off').classList.add('hide'); if(signedIn) refreshAll() });
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+
+/* ---------- início do app / login ---------- */
+let signedIn=false, decided=false;
+window.startApp=function(email){
+  signedIn=true; decided=true; window.flexEmail=email||'';
+  $('off').classList.add('hide'); $('off').textContent='Sem conexão. O saldo pode estar desatualizado.';
+  gate='load'; $('nav').classList.remove('hide');
+  if(email){$('who').textContent=email;$('who').classList.remove('hide');$('out').classList.remove('hide')}
+  $('helpBtn').classList.remove('hide'); startBadge();
+  go(new URLSearchParams(location.search).get('tab')||'home');
+  if(ios&&!standalone&&!dismissed()) $('inst').classList.remove('hide'); else if(deferred) showInstall();
+};
+window.showAuth=function(){
+  signedIn=false; decided=true; try{ if(W) W.signOut() }catch(e){} if(typeof wipeWallet==='function') wipeWallet(); gate='load';
+  $('nav').classList.add('hide'); $('who').classList.add('hide'); $('out').classList.add('hide'); $('helpBtn').classList.add('hide'); stopBadge(); $('inst').classList.add('hide');
+  $('aPass').value=''; $('off').classList.add('hide');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-auth'));
+  window.scrollTo(0,0);
+};
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && signedIn) refreshAll() });
+setTimeout(()=>{ if(!decided){ $('off').textContent='Não foi possível carregar o login. Verifique a conexão e recarregue.'; $('off').classList.remove('hide') } },6000);
+</script>
+<script type="module" src="/auth.js"></script>
+</body>
+</html>
