@@ -32,7 +32,7 @@ async function main() {
   } = await import(SDK + 'firebase-auth.js');
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  auth.languageCode = 'pt-BR';
+  auth.languageCode = (window.flexI18n && window.flexI18n.lang === 'en') ? 'en' : 'pt-BR';
 
   window.getToken = async () => (auth.currentUser ? auth.currentUser.getIdToken() : null);
   window.signOutNow = () => signOut(auth);

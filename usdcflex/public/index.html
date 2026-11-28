@@ -224,6 +224,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
   <header>
     <div class="brand"><img src="/icons/icon-192.png" alt="">Flex</div>
     <div class="hdr-r">
+      <button id="lang" class="link" type="button" aria-label="Idioma / Language">EN</button>
       <span id="who" class="who hide"></span>
       <button id="helpBtn" class="link hide" data-go="suporte" type="button">Ajuda<span class="dot hide" id="helpDot" aria-label="resposta nova"></span></button>
       <button id="out" class="link hide" type="button">Sair</button>
@@ -233,7 +234,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
   <div id="off" class="notice offline hide" role="status">Sem conexão. O saldo pode estar desatualizado.</div>
 
   <div id="inst" class="notice hide">
-    <p id="instTxt"><b>Instale o Flex</b><br><small>Abra direto da tela inicial, em tela cheia.</small></p>
+    <p id="instTxt" data-h><b>Instale o Flex</b><br><small>Abra direto da tela inicial, em tela cheia.</small></p>
     <div style="display:flex;align-items:center;flex:none">
       <button id="instBtn" class="btn" type="button" style="width:auto;min-height:40px;padding:0 16px;font-size:14px;border-radius:14px">Instalar</button>
       <button id="instX" class="x" type="button" aria-label="Fechar">×</button>
@@ -287,7 +288,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <button class="act p" data-go="render" type="button">Render<span>Cofre Morpho na Base</span></button>
       <button class="act" data-go="depositar" type="button">Depositar<span>USDC na rede Base</span></button>
     </div>
-    <div class="warn hide" id="h-backup" role="alert">Você já tem saldo e ainda não exportou a sua chave. <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Fazer o backup agora</button></div>
+    <div class="warn hide" id="h-backup" role="alert" data-h>Você já tem saldo e ainda não exportou a sua chave. <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Fazer o backup agora</button></div>
     <div class="note hide" id="h-hint" style="margin:-2px 2px 14px">Comece em Depositar: envie USDC e um pouco de ETH, pela rede Base, para a sua carteira.</div>
     <div class="card">
       <h2>Últimas movimentações</h2>
@@ -356,11 +357,11 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <details class="card">
         <summary>Como funciona e riscos</summary>
         <ul class="risk">
-          <li>Seu USDC é emprestado a mercados da <b>Morpho</b>, escolhidos pela <b>Steakhouse</b>, que gerencia o cofre. O que rende é o juro pago por quem toma emprestado.</li>
-          <li>A taxa <b>varia todo dia</b> e não é garantida. Não é poupança nem renda fixa.</li>
-          <li><b>Riscos:</b> falha no contrato, erro de quem gerencia o cofre, calote de tomadores e falta de liquidez. Se muita gente resgatar ao mesmo tempo, pode ser preciso esperar.</li>
-          <li>Ninguém garante o seu dinheiro, nem o Flex nem a Coinbase. O Flex não guarda nem move nada: cada operação é assinada por você.</li>
-          <li>Comece com um valor pequeno e teste um resgate antes de depositar mais.</li>
+          <li data-h>Seu USDC é emprestado a mercados da <b>Morpho</b>, escolhidos pela <b>Steakhouse</b>, que gerencia o cofre. O que rende é o juro pago por quem toma emprestado.</li>
+          <li data-h>A taxa <b>varia todo dia</b> e não é garantida. Não é poupança nem renda fixa.</li>
+          <li data-h><b>Riscos:</b> falha no contrato, erro de quem gerencia o cofre, calote de tomadores e falta de liquidez. Se muita gente resgatar ao mesmo tempo, pode ser preciso esperar.</li>
+          <li data-h>Ninguém garante o seu dinheiro, nem o Flex nem a Coinbase. O Flex não guarda nem move nada: cada operação é assinada por você.</li>
+          <li data-h>Comece com um valor pequeno e teste um resgate antes de depositar mais.</li>
         </ul>
       </details>
     </div>
@@ -372,7 +373,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
 
     <div id="w-off" class="card hide">
       <h2>Carteira ainda não configurada</h2>
-      <div class="lbl">Falta colar o Project ID da Coinbase no arquivo <b>wallet-config.js</b> e liberar o domínio do app no painel da Coinbase.</div>
+      <div class="lbl" data-h>Falta colar o Project ID da Coinbase no arquivo <b>wallet-config.js</b> e liberar o domínio do app no painel da Coinbase.</div>
     </div>
 
     <div id="w-login" class="card hide">
@@ -410,7 +411,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <div class="card">
         <h2>Receber</h2>
         <div id="wRecvLive">
-          <div class="lbl">Envie <b>USDC na rede Base</b> para o endereço acima. Mantenha também um pouco de ETH na Base para pagar as taxas, que custam centavos.</div>
+          <div class="lbl" data-h>Envie <b>USDC na rede Base</b> para o endereço acima. Mantenha também um pouco de ETH na Base para pagar as taxas, que custam centavos.</div>
           <div class="warn">Enviar de outra rede, ou outro token, pode perder o dinheiro. Comece com um valor pequeno.</div>
         </div>
       </div>
@@ -450,7 +451,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <div class="net">Rede <span>Base</span></div>
       <div id="d-load" class="lbl" role="status"><span class="spin" aria-hidden="true"></span>Carregando o endereço da sua carteira…</div>
       <div id="d-ready" class="hide">
-        <div class="lbl">Envie <b>USDC</b> ou <b>ETH</b> na rede Base para o endereço da sua carteira:</div>
+        <div class="lbl" data-h>Envie <b>USDC</b> ou <b>ETH</b> na rede Base para o endereço da sua carteira:</div>
         <code id="dAddr"></code>
         <button class="btn sec" id="dCopy" type="button">Copiar endereço</button>
         <div class="warn">Envie só pela rede Base. Enviar de outra rede pode perder o dinheiro. Comece com um valor pequeno.</div>
@@ -512,11 +513,12 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
   <button data-go="pix" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg>Pix</button>
 </nav>
 
+<script src="/i18n.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const nf=(n,d)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const fmt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
-const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const nf=(n,d)=>n.toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=n=>Number(n).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:6});
+const brl=n=>n.toLocaleString(LOC(),{style:'currency',currency:'BRL'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- navegação ---------- */
@@ -536,7 +538,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go]'); if(
 
 /* ---------- unidades (6 casas) ---------- */
 const unitsOf=s=>{const [i,d='']=String(s).split('.');return BigInt(i+d.padEnd(6,'0').slice(0,6))};
-function unitsStr(u){const s=u.toString().padStart(7,'0');const i=s.slice(0,-6),d=s.slice(-6).replace(/0+$/,'');return i+(d?','+d:'')}
+function unitsStr(u){const s=u.toString().padStart(7,'0');const i=s.slice(0,-6),d=s.slice(-6).replace(/0+$/,'');return i+(d?(L(',','.'))+d:'')}
 
 /* ---------- dados reais (lidos da blockchain) ---------- */
 function backedUp(){try{return localStorage.getItem('flexBackup')==='1'}catch(e){return false}}
@@ -627,7 +629,7 @@ function drawActivity(){
   if(!act.length){ el.innerHTML='<div class="empty">Quando você depositar ou resgatar, aparece aqui.</div>'; return }
   el.innerHTML=act.slice(0,8).map(e=>{
     const k=KIND[e.kind]||['Movimentação','in',1];
-    const d=e.ts?new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'';
+    const d=e.ts?new Date(e.ts).toLocaleDateString(LOC(),{day:'2-digit',month:'short'}):'';
     const who=e.other?' · '+esc(e.other.slice(0,6)+'…'+e.other.slice(-4)):'';
     return '<div class="tx"><div class="ic '+k[1]+'">'+(k[2]>0?I_IN:I_OUT)+'</div><div class="m"><b>'+k[0]+'</b><span>'+d+who+'</span></div><div class="r"><b>'+(k[2]>0?'+':'−')+fmt(e.amount)+'</b><span>USDC</span></div></div>';
   }).join('');
@@ -649,7 +651,7 @@ function doneMsg(m,text,hash){
 }
 async function runOp(btn,m,label,fn){
   if(busyOp||!P) return;
-  setBusy(true); const old=btn.textContent; btn.textContent=label;
+  setBusy(true); const old=btn.textContent; btn.textContent=t(label);
   try{ await fn() }
   catch(e){
     if(e&&e.code==='SESSION_EXPIRED'){ wMsg(m,'Sua sessão da carteira expirou. Vá em Carteira e entre de novo com o código do e-mail.',false); gate='login'; wAddr=null; renderAll() }
@@ -664,7 +666,7 @@ $('rBtn').onclick=()=>{
   const bad=W.validateDeposit(v,P);
   if(bad){wMsg(m,bad,false);return}
   if(P.ethWei<MIN_ETH){wMsg(m,'Falta ETH na carteira para pagar a taxa de rede. Envie cerca de US$ 1 em ETH (rede Base) pela aba Depositar.',false);return}
-  if(!confirm('Depositar '+v.replace('.',',')+' USDC no cofre Steakhouse USDC (Morpho, rede Base)?\n\nA taxa de rendimento varia e não é garantida. Há risco de perda (falha de contrato, de quem gerencia o cofre ou de tomadores). Você poderá resgatar quando houver liquidez.')) return;
+  if(!confirm(L('Depositar '+v.replace('.',',')+' USDC no cofre Steakhouse USDC (Morpho, rede Base)?\n\nA taxa de rendimento varia e não é garantida. Há risco de perda (falha de contrato, de quem gerencia o cofre ou de tomadores). Você poderá resgatar quando houver liquidez.','Deposit '+v.replace(',','.')+' USDC into the Steakhouse USDC vault (Morpho, Base network)?\n\nThe yield rate varies and is not guaranteed. There is a risk of loss (contract failure, vault manager error or borrowers). You can withdraw when there is liquidity.'))) return;
   runOp($('rBtn'),m,'Depositando…',async()=>{
     const h=await W.deposit(v,stepMsg(m));
     $('rAmt').value=''; doneMsg(m,'Depósito confirmado.',h); await refreshAll();
@@ -677,7 +679,7 @@ $('rwBtn').onclick=()=>{
   const bad=W.validateWithdraw(v,all,P);
   if(bad){wMsg(m,bad,false);return}
   if(P.ethWei<MIN_ETH){wMsg(m,'Falta ETH na carteira para pagar a taxa de rede. Envie cerca de US$ 1 em ETH (rede Base) pela aba Depositar.',false);return}
-  if(!confirm('Resgatar '+(all?'todo o saldo ('+fmt(P.vaultAssets)+')':v.replace('.',','))+' USDC do cofre para a sua carteira?')) return;
+  if(!confirm(L('Resgatar '+(all?'todo o saldo ('+fmt(P.vaultAssets)+')':v.replace('.',','))+' USDC do cofre para a sua carteira?','Withdraw '+(all?'the whole balance ('+fmt(P.vaultAssets)+')':v.replace(',','.'))+' USDC from the vault to your wallet?'))) return;
   runOp($('rwBtn'),m,'Resgatando…',async()=>{
     const h=await W.withdraw(v,all,stepMsg(m));
     $('rwAmt').value=''; doneMsg(m,'Resgate confirmado. O USDC voltou para a sua carteira.',h); await refreshAll();
@@ -714,9 +716,9 @@ function updateDot(){ $('helpDot').classList.toggle('hide',!(latestTeamTs()>seen
 function dayLabel(ts){
   const d=new Date(ts), n=new Date(), s=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(), diff=Math.round((s(n)-s(d))/86400000);
   if(diff===0) return 'Hoje'; if(diff===1) return 'Ontem';
-  const t=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}); return t.charAt(0).toUpperCase()+t.slice(1);
+  const t=d.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}); return t.charAt(0).toUpperCase()+t.slice(1);
 }
-const hhmm=ts=>new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const hhmm=ts=>new Date(ts).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
 const I_CHECK='<svg viewBox="0 0 24 24"><path d="M2 13l4 4L14 8M10 15l2 2L22 8"/></svg>';
 function chip(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
 function drawChat(){
@@ -864,8 +866,8 @@ async function openWallet(){
 async function refreshWallet(){
   try{
     wBal=await W.balances(wAddr);
-    $('wUsdc').textContent=Number(wBal.usdc).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
-    $('wEth').textContent=Number(wBal.eth).toLocaleString('pt-BR',{maximumFractionDigits:6});
+    $('wUsdc').textContent=Number(wBal.usdc).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:6});
+    $('wEth').textContent=Number(wBal.eth).toLocaleString(LOC(),{maximumFractionDigits:6});
   }catch(e){ $('wUsdc').textContent='—'; $('wEth').textContent='—' }
 }
 $('wSend').onclick=async()=>{
@@ -894,7 +896,7 @@ $('wSendUsdc').onclick=async()=>{
   const bad=W.validateSend(to,v,wBal&&wBal.usdcUnits);
   if(bad){wMsg(m,bad,false);return}
   if(wBal && wBal.ethWei===0n){wMsg(m,'Você precisa de um pouco de ETH na rede Base para pagar a taxa. Veja “Receber” acima.',false);return}
-  if(!confirm('Enviar '+v.replace(',','.')+' USDC na rede Base para:\n\n'+to+'\n\nConfira o endereço inteiro. Envios não podem ser desfeitos.')) return;
+  if(!confirm(L('Enviar '+v.replace(',','.')+' USDC na rede Base para:\n\n'+to+'\n\nConfira o endereço inteiro. Envios não podem ser desfeitos.','Send '+v.replace(',','.')+' USDC on the Base network to:\n\n'+to+'\n\nCheck the whole address. Sends cannot be undone.'))) return;
   wBusy=true; $('wSendUsdc').disabled=true; $('wSendUsdc').textContent='Enviando…';
   wLoad(m,'Enviando. Pode levar alguns segundos.');
   try{
@@ -932,6 +934,15 @@ function wipeWallet(){ wAddr=null; wBal=null; P=null; act=null; apyV=null; wStar
 $('wOut').onclick=async()=>{
   try{ if(W) await W.signOut() }catch(e){}
   wipeWallet(); gate='login'; renderAll(); $('w-code').classList.add('hide'); wShow('w-login');
+};
+
+/* ---------- idioma ---------- */
+$('lang').onclick=()=>flexI18n.set(flexI18n.lang==='en'?'pt':'en');
+window.onLang=()=>{
+  try{ renderAll() }catch(e){}
+  try{ if($('v-suporte').classList.contains('on')) drawChat() }catch(e){}
+  try{ if(wBal) $('wUsdc').textContent=Number(wBal.usdc).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:6}), $('wEth').textContent=Number(wBal.eth).toLocaleString(LOC(),{maximumFractionDigits:6}) }catch(e){}
+  flexI18n.apply();
 };
 
 /* ---------- brilho do cartão (segue o dedo) ---------- */
