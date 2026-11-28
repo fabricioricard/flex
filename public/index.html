@@ -245,7 +245,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
   <section id="v-auth" class="view">
     <div class="intro">
       <h1>Seu dólar, na sua carteira.</h1>
-      <p>Só você controla a chave. Faça render num cofre quando quiser.</p>
+      <p>Só você controla a chave. Faça render num cofre e resgate quando quiser, sujeito à liquidez do cofre.</p>
     </div>
     <div class="card">
       <div class="field">
@@ -288,6 +288,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <button class="act p" data-go="render" type="button">Render<span>Cofre Morpho na Base</span></button>
       <button class="act" data-go="depositar" type="button">Depositar<span>USDC na rede Base</span></button>
     </div>
+    <div class="note" style="margin:-2px 2px 14px">Resgate quando quiser, sujeito à liquidez do cofre.</div>
     <div class="warn hide" id="h-backup" role="alert" data-h>Você já tem saldo e ainda não exportou a sua chave. <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Fazer o backup agora</button></div>
     <div class="note hide" id="h-hint" style="margin:-2px 2px 14px">Comece em Depositar: envie USDC e um pouco de ETH, pela rede Base, para a sua carteira.</div>
     <div class="card">
@@ -309,6 +310,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <div class="card">
         <h2>Render</h2>
         <div class="net" id="rVault">Cofre Steakhouse Prime USDC · Morpho</div>
+        <div class="note" style="margin:-4px 0 12px">Resgate quando quiser, sujeito à liquidez do cofre. A taxa varia e não é garantida.</div>
         <div class="tiles">
           <div class="tile"><span class="k">Seu saldo no cofre</span><div class="v" id="rBal">—</div><small>USDC</small></div>
           <div class="tile eth"><span class="k">Taxa ao ano</span><div class="v" id="rApy">—</div><small id="rDay">Variável</small></div>
@@ -533,7 +535,9 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Instalar': 'Install', 'Fechar': 'Close',
     /* entrar */
     'Seu dólar, na sua carteira.': 'Your dollars, in your wallet.',
-    'Só você controla a chave. Faça render num cofre quando quiser.': 'Only you control the key. Put it to work in a vault whenever you like.',
+    'Só você controla a chave. Faça render num cofre e resgate quando quiser, sujeito à liquidez do cofre.': 'Only you control the key. Put it to work in a vault and withdraw whenever you like, subject to the vault\'s liquidity.',
+    'Resgate quando quiser, sujeito à liquidez do cofre.': 'Withdraw whenever you like, subject to the vault\'s liquidity.',
+    'Resgate quando quiser, sujeito à liquidez do cofre. A taxa varia e não é garantida.': 'Withdraw whenever you like, subject to the vault\'s liquidity. The rate varies and is not guaranteed.',
     'E-mail': 'Email', 'Senha': 'Password', 'Sua senha': 'Your password', 'voce@exemplo.com': 'you@example.com',
     'Entrar': 'Sign in', 'Criar conta': 'Create account', 'ou': 'or', 'Continuar com Google': 'Continue with Google',
     'Esqueci minha senha': 'Forgot my password',
