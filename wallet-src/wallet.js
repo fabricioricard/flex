@@ -20,11 +20,12 @@ const net = {
   rpc: 'https://mainnet.base.org', explorer: 'https://basescan.org',
 };
 const USDC = net.usdc;
-// Cofre Morpho (ERC-4626) "Steakhouse USDC" na Base. É o mesmo cofre do exemplo oficial da Coinbase
-// (docs.cdp.coinbase.com ... morpho-integration). Rendimento variável, sem garantia.
+// Cofre Morpho (ERC-4626, Vault V2) "Steakhouse Prime USDC" na Base (aparece como "Steakhouse Prime Instant"
+// na Basescan). No V2, maxDeposit/maxWithdraw/maxRedeem podem devolver 0: 0 vale como "desconhecido".
+// Rendimento variável, sem garantia. O cofre anterior era 0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9.
 const VAULT = {
-  address: '0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183',
-  name: 'Steakhouse USDC', protocol: 'Morpho', curator: 'Steakhouse',
+  address: '0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9',
+  name: 'Steakhouse Prime USDC', protocol: 'Morpho', curator: 'Steakhouse',
 };
 const client = createPublicClient({ chain: net.chain, transport: http(net.rpc) });
 let projectId = null;
@@ -232,9 +233,22 @@ const api = {
   /** Taxa atual do cofre (fração ao ano, média de 7 dias) pela API REST da Morpho. Falha → null. */
   async apy() {
     const sel = net.chain.id + ':' + VAULT.address;
+    // 1) API REST da Morpho (cofres V1); 2) GraphQL (cofres V2). Qualquer falha → tenta o próximo.
     for (const path of ['v0', 'v1']) {
       try {
         const x = parseApy(await getJSON(`https://api.morpho.org/${path}/vaults-v1/${sel}/apy-averages?lookback=seven_days`));
+        if (x !== null) return x;
+      } catch {}
+    }
+    for (const field of ['avgNetApy', 'netApy']) {
+      try {
+        const q = `{ vaultV2ByAddress(address: "${VAULT.address}", chainId: ${net.chain.id}) { ${field} } }`;
+        const r = await fetch('https://api.morpho.org/graphql', {
+          method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ query: q }), signal: AbortSignal.timeout(7000),
+        });
+        if (!r.ok) continue;
+        const x = parseApy({ apy: (await r.json())?.data?.vaultV2ByAddress?.[field] });
         if (x !== null) return x;
       } catch {}
     }

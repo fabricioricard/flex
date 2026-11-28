@@ -308,7 +308,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       <div class="warn hide" id="rEthWarn" role="alert">Sua carteira está sem ETH para pagar a taxa de rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar. Sem isso, depósito e resgate não funcionam.</div>
       <div class="card">
         <h2>Render</h2>
-        <div class="net" id="rVault">Cofre Steakhouse USDC · Morpho</div>
+        <div class="net" id="rVault">Cofre Steakhouse Prime USDC · Morpho</div>
         <div class="tiles">
           <div class="tile"><span class="k">Seu saldo no cofre</span><div class="v" id="rBal">—</div><small>USDC</small></div>
           <div class="tile eth"><span class="k">Taxa ao ano</span><div class="v" id="rApy">—</div><small id="rDay">Variável</small></div>
@@ -568,7 +568,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Resgatado do cofre': 'Withdrawn from the vault', 'Movimentação': 'Activity',
     'Média de 7 dias · variável': '7-day average · variable', 'Variável, não garantida': 'Variable, not guaranteed', 'Variável': 'Variable',
     /* render */
-    'Cofre Steakhouse USDC · Morpho': 'Steakhouse USDC vault · Morpho',
+    'Cofre Steakhouse Prime USDC · Morpho': 'Steakhouse Prime USDC vault · Morpho',
     'Seu saldo no cofre': 'Your vault balance', 'Ver o cofre': 'View the vault', 'Taxa no Morpho': 'Rate on Morpho',
     'Depositar no cofre': 'Deposit into the vault', 'Na carteira:': 'In wallet:',
     'Valor em USDC para depositar': 'Amount in USDC to deposit', 'Valor em USDC para resgatar': 'Amount in USDC to withdraw',
@@ -960,7 +960,7 @@ $('rBtn').onclick=()=>{
   const bad=W.validateDeposit(v,P);
   if(bad){wMsg(m,bad,false);return}
   if(P.ethWei<MIN_ETH){wMsg(m,'Falta ETH na carteira para pagar a taxa de rede. Envie cerca de US$ 1 em ETH (rede Base) pela aba Depositar.',false);return}
-  if(!confirm(L('Depositar '+v.replace('.',',')+' USDC no cofre Steakhouse USDC (Morpho, rede Base)?\n\nA taxa de rendimento varia e não é garantida. Há risco de perda (falha de contrato, de quem gerencia o cofre ou de tomadores). Você poderá resgatar quando houver liquidez.','Deposit '+v.replace(',','.')+' USDC into the Steakhouse USDC vault (Morpho, Base network)?\n\nThe yield rate varies and is not guaranteed. There is a risk of loss (contract failure, vault manager error or borrowers). You can withdraw when there is liquidity.'))) return;
+  if(!confirm(L('Depositar '+v.replace('.',',')+' USDC no cofre Steakhouse Prime USDC (Morpho, rede Base)?\n\nA taxa de rendimento varia e não é garantida. Há risco de perda (falha de contrato, de quem gerencia o cofre ou de tomadores). Você poderá resgatar quando houver liquidez.','Deposit '+v.replace(',','.')+' USDC into the Steakhouse Prime USDC vault (Morpho, Base network)?\n\nThe yield rate varies and is not guaranteed. There is a risk of loss (contract failure, vault manager error or borrowers). You can withdraw when there is liquidity.'))) return;
   runOp($('rBtn'),m,'Depositando…',async()=>{
     const h=await W.deposit(v,stepMsg(m));
     $('rAmt').value=''; doneMsg(m,'Depósito confirmado.',h); await refreshAll();

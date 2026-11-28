@@ -40,7 +40,7 @@ export function validateDeposit(amount, p) {
   if (v <= 0n) return 'Digite um valor maior que zero.';
   if (v > p.usdcUnits) return 'Saldo de USDC insuficiente na carteira.';
   if (p.ethWei === 0n) return NEED_ETH;
-  if (p.maxDepositUnits !== null && v > p.maxDepositUnits) return 'O cofre não aceita esse valor agora (limite de capacidade).';
+  if (p.maxDepositUnits !== null && p.maxDepositUnits > 0n && v > p.maxDepositUnits) return 'O cofre não aceita esse valor agora (limite de capacidade).';
   return null;
 }
 

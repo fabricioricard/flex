@@ -7,7 +7,7 @@ import {
 } from './earn.js';
 
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
-const VAULT = '0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183';
+const VAULT = '0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9';
 const ME = '0x1cccABf5818718d90bf31ad5A60F677971c96614';
 let ok = 0; const t = (name, fn) => (async () => fn())().then(() => { ok++; console.log('ok  ', name); }, (e) => { console.error('FALHOU', name, '\n', e); process.exitCode = 1; });
 
@@ -86,6 +86,7 @@ await t('validações de depósito', () => {
   assert.match(validateDeposit('5', P({ maxDepositUnits: 1_000_000n })), /capacidade/);
   assert.equal(validateDeposit('10', P()), null);
   assert.equal(validateDeposit('1', P({ maxDepositUnits: null })), null);
+  assert.equal(validateDeposit('1', P({ maxDepositUnits: 0n })), null, 'maxDeposit=0 (V2): deixa a simulação da rede decidir');
 });
 
 await t('resgate parcial usa withdraw(valor, eu, eu)', async () => {
