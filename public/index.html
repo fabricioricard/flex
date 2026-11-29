@@ -619,6 +619,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Enviando. Pode levar alguns segundos.': 'Sending. This can take a few seconds.',
     'Enviado.': 'Sent.',
     'Sua sessão da carteira expirou. Entre de novo com o código do e-mail.': 'Your wallet session expired. Sign in again with the email code.',
+    'A carteira não respondeu agora. Aguarde um instante e toque em Enviar código de novo.': 'The wallet did not respond. Wait a moment and tap Send code again.',
     'Sem conexão ou bloqueio do navegador. Verifique a internet e tente de novo.': 'No connection, or blocked by the browser. Check your internet and try again.',
     'Algo deu errado. Tente de novo.': 'Something went wrong. Please try again.',
     /* depositar */
@@ -1119,7 +1120,7 @@ const wShow=id=>['w-load','w-off','w-login','w-main'].forEach(x=>$(x).classList.
 const wMsg=(el,text,ok)=>{el.className='msg '+(ok?'ok':'err');el.textContent=text};
 function wLoad(el,text){el.className='msg load';el.textContent='';const i=document.createElement('span');i.className='spin';i.setAttribute('aria-hidden','true');el.append(i,text)}
 const short=a=>a.slice(0,6)+'…'+a.slice(-4);
-function wErr(e){const m=(e&&e.message)||'';if(/dynamically imported|Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem conexão ou bloqueio do navegador. Verifique a internet e tente de novo.';return m&&m.length<140?m:'Algo deu errado. Tente de novo.'}
+function wErr(e){const m=(e&&e.message)||'';if(/Network ?Error|ERR_NETWORK/i.test(m))return 'A carteira não respondeu agora. Aguarde um instante e toque em Enviar código de novo.';if(/dynamically imported|Failed to fetch|Load failed/i.test(m))return 'Sem conexão ou bloqueio do navegador. Verifique a internet e tente de novo.';return m&&m.length<140?m:'Algo deu errado. Tente de novo.'}
 
 let wReady=null;
 /* Modo proxy (login em navegadores com anti-rastreamento): ative com /?proxy=1, desative com /?proxy=0, ou walletConfig.useProxy. */
@@ -1172,7 +1173,7 @@ $('wSend').onclick=async()=>{
   const email=$('wEmail').value.trim(), m=$('wLoginMsg');
   if(!email){wMsg(m,'Digite seu e-mail.',false);return}
   $('wSend').disabled=true; wLoad(m,'Enviando o código…');
-  try{ await W.startEmail(email); $('w-code').classList.remove('hide'); $('wOtp').focus(); wMsg(m,'Enviamos um código para '+email+'.',true) }
+  try{ try{ await W.startEmail(email) }catch(e1){ if(/Network ?Error|ERR_NETWORK/i.test((e1&&e1.message)||'')){ await new Promise(r=>setTimeout(r,1500)); await W.startEmail(email) } else throw e1 } $('w-code').classList.remove('hide'); $('wOtp').focus(); wMsg(m,'Enviamos um código para '+email+'.',true) }
   catch(e){ wMsg(m,wErr(e),false) }
   $('wSend').disabled=false;
 };
