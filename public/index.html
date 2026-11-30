@@ -79,6 +79,9 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.03
 .stats>div{display:flex;flex-direction:column;gap:2px;padding:0 12px;min-width:0}
 .stats>div:first-child{padding-left:0}
 .stats>div+div{border-left:1px solid var(--line)}
+.ethrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+.ethrow b{color:var(--tx);font-weight:700;white-space:nowrap}
+.ethrow .low{color:var(--amber)}
 .stats b{font-size:clamp(13px,4vw,15px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- botões ---------- */
@@ -283,6 +286,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <div><span class="k">Na carteira</span><b id="sWallet">—</b></div>
         <div><span class="k">Taxa ao ano</span><b id="apy">—</b></div>
       </div>
+      <div class="ethrow"><span>ETH para taxas de rede</span><b id="sEth">—</b></div>
     </div>
     <div class="actions">
       <button class="act p" data-go="render" type="button">Render<span>Cofre Morpho na Base</span></button>
@@ -560,7 +564,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Para ver seu saldo e começar a render, ative sua carteira. Leva um minuto.': 'To see your balance and start earning, activate your wallet. It takes a minute.',
     'Não foi possível carregar a carteira agora. Verifique a conexão e tente de novo.': 'Could not load the wallet right now. Check your connection and try again.',
     'Tentar de novo': 'Try again',
-    'Seu saldo total': 'Your total balance', 'Rendendo': 'Earning', 'Na carteira': 'In wallet', 'Taxa ao ano': 'Yearly rate',
+    'Seu saldo total': 'Your total balance', 'ETH para taxas de rede': 'ETH for network fees', 'Rendendo': 'Earning', 'Na carteira': 'In wallet', 'Taxa ao ano': 'Yearly rate',
     'Cofre Morpho na Base': 'Morpho vault on Base', 'USDC na rede Base': 'USDC on the Base network',
     'Comece em Depositar: envie USDC e um pouco de ETH, pela rede Base, para a sua carteira.': 'Start in Deposit: send USDC and a little ETH, on the Base network, to your wallet.',
     'Últimas movimentações': 'Recent activity',
@@ -881,6 +885,7 @@ function renderAll(){
   $('brlEst').textContent=has&&rate?(total>0?'≈ '+brl(total*rate)+' · ':'')+'1 USDC ≈ '+brl(rate)+' (aprox.)':'';
   $('sEarn').textContent=has?fmt(P.vaultAssets):'—';
   $('sWallet').textContent=has?fmt(P.usdc):'—';
+  { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
   const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
   $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;
   $('rDay').textContent=apyV!==null?'Média de 7 dias · variável':'Variável, não garantida';
