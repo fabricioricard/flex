@@ -117,6 +117,12 @@ export function parseRate(j) {
   return x > 1 && x < 20 ? x : null;
 }
 
+/** Preço do ETH em dólar: AwesomeAPI (ETHUSD.bid) ou Blockscout stats (coin_price) → número ou null. */
+export function parseEthUsd(j) {
+  const x = parseFloat(j?.ETHUSD?.bid ?? j?.coin_price);
+  return x > 100 && x < 100000 ? x : null;
+}
+
 const HEX_ADDR = /^0x[0-9a-fA-F]{40}$/;
 const HEX_HASH = /^0x[0-9a-fA-F]{64}$/;
 

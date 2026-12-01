@@ -846,7 +846,7 @@ function unitsStr(u){const s=u.toString().padStart(7,'0');const i=s.slice(0,-6),
 /* ---------- dados reais (lidos da blockchain) ---------- */
 function backedUp(){try{return localStorage.getItem('flexBackup')==='1'}catch(e){return false}}
 const MIN_ETH=50000000000000n; /* 0,00005 ETH: folga para aprovar + depositar na Base */
-let P=null, apyV=null, rate=null, act=null, actFail=false, gate='load', busyOp=false, refreshing=null;
+let P=null, apyV=null, rate=null, ethUsdV=null, act=null, actFail=false, gate='load', busyOp=false, refreshing=null;
 const GATE_TXT={
   off:'A carteira ainda não está configurada.',
   login:'Para ver seu saldo e começar a render, ative sua carteira. Leva um minuto.',
@@ -885,7 +885,7 @@ function renderAll(){
   $('brlEst').textContent=has&&rate?(total>0?'≈ '+brl(total*rate)+' · ':'')+'1 USDC ≈ '+brl(rate)+' (aprox.)':'';
   $('sEarn').textContent=has?fmt(P.vaultAssets):'—';
   $('sWallet').textContent=has?fmt(P.usdc):'—';
-  { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
+  { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(ethUsdV?' ≈ US$ '+(Number(P.eth)*ethUsdV).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2}):'')+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
   const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
   $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;
   $('rDay').textContent=apyV!==null?'Média de 7 dias · variável':'Variável, não garantida';
@@ -907,6 +907,7 @@ function refreshAll(){
     renderAll();
     W.apy().then(x=>{apyV=x;renderAll()}).catch(()=>{});
     W.usdBrl().then(x=>{rate=x;renderAll()}).catch(()=>{});
+    W.ethUsd().then(x=>{ethUsdV=x;renderAll()}).catch(()=>{});
     loadActivity();
   })().finally(()=>{refreshing=null});
   return refreshing;

@@ -10,7 +10,7 @@ import {
 import { base } from 'viem/chains';
 import {
   ERC20, VAULT_ABI, parseAmount, validateDeposit, validateWithdraw, runDeposit, runWithdraw,
-  parseApy, parseRate, parseActivity,
+  parseApy, parseRate, parseEthUsd, parseActivity,
 } from './earn.js';
 
 // Rede única: Base Mainnet. USDC nativo da Circle (developers.circle.com/stablecoins/usdc-contract-addresses).
@@ -257,6 +257,11 @@ const api = {
   /** Cotação do dólar em reais (aproximada). Falha → null. */
   async usdBrl() {
     try { return parseRate(await getJSON('https://economia.awesomeapi.com.br/json/last/USD-BRL')); } catch { return null; }
+  },
+  /** Preço do ETH em dólar (só informativo). Tenta AwesomeAPI e depois Blockscout; null se falhar. */
+  async ethUsd() {
+    try { const x = parseEthUsd(await getJSON('https://economia.awesomeapi.com.br/json/last/ETH-USD')); if (x) return x; } catch {}
+    try { return parseEthUsd(await getJSON('https://base.blockscout.com/api/v2/stats')); } catch { return null; }
   },
   /** Últimas transferências de USDC da carteira (Blockscout). Lança erro se a consulta falhar. */
   async activity(addr) {
