@@ -1,21 +1,33 @@
 package core
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"io"
+	"math/big"
 	"net/http"
+	"os"
 	"regexp"
+	"sort"
+	"strings"
 	"time"
 )
 
 // Histórico de transferências de USDC de um endereço (dado público da blockchain).
-// O navegador às vezes não consegue falar direto com a Blockscout (rede, bloqueios, CORS);
-// por aqui a consulta sai do servidor. Não exige login: o endereço só vale como filtro de dado público.
+// O navegador às vezes não consegue falar direto com a Blockscout (rede, bloqueios, queda);
+// por aqui a consulta sai do servidor. Ordem: Blockscout; se falhar e houver ALCHEMY_API_KEY, Alchemy.
+// Não exige login: o endereço só filtra dado público. A chave da Alchemy nunca vai para o navegador.
 
 var evmAddr = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
 
-// activityBase é variável só para os testes apontarem para um servidor falso.
-var activityBase = "https://base.blockscout.com"
+const baseUSDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+
+// Variáveis só para os testes apontarem para servidores falsos.
+var (
+	activityBase = "https://base.blockscout.com"
+	alchemyBase  = "https://base-mainnet.g.alchemy.com/v2/"
+)
 
 // GET /api/activity?address=0x...
 func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
@@ -29,26 +41,12 @@ func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
 		errJSON(w, 400, "endereço inválido")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 9*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		activityBase+"/api/v2/addresses/"+addr+"/token-transfers?type=ERC-20", nil)
+	body, err := blockscoutActivity(r.Context(), addr)
 	if err != nil {
-		errJSON(w, 500, "erro interno")
-		return
+		if key := strings.TrimSpace(os.Getenv("ALCHEMY_API_KEY")); key != "" {
+			body, err = alchemyActivity(r.Context(), key, addr)
+		}
 	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		errJSON(w, 502, "explorador indisponível")
-		return
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		errJSON(w, 502, "explorador indisponível")
-		return
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		errJSON(w, 502, "explorador indisponível")
 		return
@@ -58,3 +56,123 @@ func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(200)
 	_, _ = w.Write(body)
 }
+
+func blockscoutActivity(parent context.Context, addr string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		activityBase+"/api/v2/addresses/"+addr+"/token-transfers?type=ERC-20", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+}
+
+type alchemyTransfer struct {
+	UniqueID    string `json:"uniqueId"`
+	Hash        string `json:"hash"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+	RawContract struct {
+		Value string `json:"value"`
+	} `json:"rawContract"`
+	Metadata struct {
+		BlockTimestamp string `json:"blockTimestamp"`
+	} `json:"metadata"`
+}
+
+type alchemyResp struct {
+	Result struct {
+		Transfers []alchemyTransfer `json:"transfers"`
+	} `json:"result"`
+	Error any `json:"error"`
+}
+
+func alchemyCall(ctx context.Context, key string, filter map[string]any) ([]alchemyTransfer, error) {
+	payload, _ := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "alchemy_getAssetTransfers", "params": []any{filter},
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, alchemyBase+key, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, io.ErrUnexpectedEOF // não repassa o erro: ele pode conter a URL com a chave
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, io.ErrUnexpectedEOF
+	}
+	var out alchemyResp
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&out); err != nil || out.Error != nil {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return out.Result.Transfers, nil
+}
+
+// alchemyActivity devolve o mesmo formato da Blockscout ({"items":[...]}), que o app já entende.
+func alchemyActivity(parent context.Context, key, addr string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	defer cancel()
+	base := func(side string) map[string]any {
+		return map[string]any{
+			"fromBlock": "0x0", "toBlock": "latest", side: addr,
+			"category": []string{"erc20"}, "contractAddresses": []string{baseUSDC},
+			"withMetadata": true, "excludeZeroValue": true, "maxCount": "0x19", "order": "desc",
+		}
+	}
+	sent, err1 := alchemyCall(ctx, key, base("fromAddress"))
+	got, err2 := alchemyCall(ctx, key, base("toAddress"))
+	if err1 != nil && err2 != nil {
+		return nil, io.ErrUnexpectedEOF
+	}
+	seen := map[string]bool{}
+	type row struct {
+		ts   time.Time
+		item map[string]any
+	}
+	var rows []row
+	for _, t := range append(sent, got...) {
+		id := t.UniqueID
+		if id == "" {
+			id = t.Hash + t.From + t.To + t.RawContract.Value
+		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		raw := strings.TrimPrefix(strings.ToLower(t.RawContract.Value), "0x")
+		v, ok := new(big.Int).SetString(raw, 16)
+		if !ok || !evmHash.MatchString(t.Hash) {
+			continue
+		}
+		ts, _ := time.Parse(time.RFC3339, t.Metadata.BlockTimestamp)
+		rows = append(rows, row{ts, map[string]any{
+			"token":            map[string]any{"address_hash": baseUSDC, "decimals": "6"},
+			"from":             map[string]any{"hash": t.From},
+			"to":               map[string]any{"hash": t.To},
+			"transaction_hash": t.Hash,
+			"total":            map[string]any{"value": v.String(), "decimals": "6"},
+			"timestamp":        ts.UTC().Format(time.RFC3339),
+		}})
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].ts.After(rows[j].ts) })
+	items := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, r.item)
+	}
+	return json.Marshal(map[string]any{"items": items})
+}
+
+var evmHash = regexp.MustCompile(`^0x[0-9a-fA-F]{64}$`)

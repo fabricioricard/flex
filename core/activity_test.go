@@ -38,3 +38,33 @@ func TestHandleActivity(t *testing.T) {
 		t.Errorf("POST deveria dar 405, deu %d", rec.Code)
 	}
 }
+
+func TestHandleActivityAlchemyFallback(t *testing.T) {
+	blk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
+	defer blk.Close()
+	h := "0x" + strings.Repeat("a", 64)
+	alc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/KEY123" {
+			t.Errorf("caminho da Alchemy inesperado: %s", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"result":{"transfers":[{"uniqueId":"u1","hash":"` + h + `","from":"0x1111111111111111111111111111111111111111","to":"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9","rawContract":{"value":"0x0f4240"},"metadata":{"blockTimestamp":"2026-11-29T12:00:00.000Z"}}]}}`))
+	}))
+	defer alc.Close()
+	ob, oa := activityBase, alchemyBase
+	activityBase, alchemyBase = blk.URL, alc.URL+"/v2/"
+	defer func() { activityBase, alchemyBase = ob, oa }()
+	t.Setenv("ALCHEMY_API_KEY", "KEY123")
+
+	rec := httptest.NewRecorder()
+	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"value":"1000000"`) || strings.Count(rec.Body.String(), "transaction_hash") != 1 {
+		t.Fatalf("fallback Alchemy falhou: %d %s", rec.Code, rec.Body.String())
+	}
+
+	t.Setenv("ALCHEMY_API_KEY", "")
+	rec = httptest.NewRecorder()
+	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	if rec.Code != 502 {
+		t.Fatalf("sem chave e com Blockscout fora deveria dar 502, deu %d", rec.Code)
+	}
+}
