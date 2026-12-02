@@ -418,7 +418,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <h2>Receber</h2>
         <div id="wRecvLive">
           <div class="lbl" data-h>Envie <b>USDC na rede Base</b> para o endereço acima. Mantenha também um pouco de ETH na Base para pagar as taxas, que custam centavos.</div>
-          <div class="warn">Enviar de outra rede, ou outro token, pode perder o dinheiro. Comece com um valor pequeno.</div>
+          <div class="warn">O Flex trabalha só com USDC na rede Base, mais um pouco de ETH para as taxas. Outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Comece com um valor pequeno.</div>
         </div>
       </div>
 
@@ -460,7 +460,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <div class="lbl" data-h>Envie <b>USDC</b> ou <b>ETH</b> na rede Base para o endereço da sua carteira:</div>
         <code id="dAddr"></code>
         <button class="btn sec" id="dCopy" type="button">Copiar endereço</button>
-        <div class="warn">Envie só pela rede Base. Enviar de outra rede pode perder o dinheiro. Comece com um valor pequeno.</div>
+        <div class="warn">Envie só USDC pela rede Base. O Flex trabalha só com USDC (e um pouco de ETH para taxas): outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Comece com um valor pequeno.</div>
         <div class="links">
           <a href="#" id="dExplorer" target="_blank" rel="noopener">Ver no explorador</a>
           <button class="link" data-go="carteira" type="button" style="padding:0;min-height:0">Ver saldos na carteira</button>
@@ -605,7 +605,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Sua carteira': 'Your wallet', 'Copiar': 'Copy', 'Copiado': 'Copied', 'Selecione': 'Select',
     'ETH (taxas)': 'ETH (fees)', 'Atualizar saldos': 'Refresh balances',
     'Receber': 'Receive', 'Enviar USDC': 'Send USDC', 'Enviar': 'Send', 'Para o endereço': 'To address', 'Valor em USDC': 'Amount in USDC',
-    'Enviar de outra rede, ou outro token, pode perder o dinheiro. Comece com um valor pequeno.': 'Sending from another network, or another token, can lose your money. Start with a small amount.',
+    'O Flex trabalha só com USDC na rede Base, mais um pouco de ETH para as taxas. Outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Comece com um valor pequeno.': 'Flex works only with USDC on the Base network, plus a little ETH for fees. Other coins sent on Base stay in your wallet, but Flex does not support them. Start with a small amount.',
     'Você paga a taxa da rede em ETH, na Base. Envios não podem ser desfeitos.': 'You pay the network fee in ETH, on Base. Sends cannot be undone.',
     'Sua chave': 'Your key',
     'A chave é sua. Você pode exportá-la a qualquer momento e usar a mesma carteira em outro app.': 'The key is yours. You can export it at any time and use the same wallet in another app.',
@@ -630,7 +630,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Depositar': 'Deposit', 'Rede': 'Network',
     'Carregando o endereço da sua carteira…': 'Loading your wallet address…',
     'Copiar endereço': 'Copy address', 'Endereço copiado': 'Address copied', 'Selecione e copie o endereço': 'Select and copy the address',
-    'Envie só pela rede Base. Enviar de outra rede pode perder o dinheiro. Comece com um valor pequeno.': 'Send only on the Base network. Sending from another network can lose your money. Start with a small amount.',
+    'Envie só USDC pela rede Base. O Flex trabalha só com USDC (e um pouco de ETH para taxas): outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Comece com um valor pequeno.': 'Send only USDC on the Base network. Flex works only with USDC (and a little ETH for fees): other coins sent on Base stay in your wallet, but Flex does not support them. Start with a small amount.',
     'Ver saldos na carteira': 'See balances in the wallet',
     'Ative sua carteira para ver o endereço de depósito. Leva um minuto.': 'Activate your wallet to see the deposit address. It takes a minute.',
     /* suporte */
@@ -653,15 +653,15 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Na sua carteira e, se você depositou, no cofre. Tudo na rede Base. O Flex não guarda o seu dinheiro: os saldos são lidos da blockchain.': 'In your wallet and, if you deposited, in the vault. All on the Base network. Flex does not hold your money: balances are read from the blockchain.',
     'Preciso de ETH?': 'Do I need ETH?',
     'Como depositar?': 'How do I deposit?',
-    'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. Só USDC e só Base: outra moeda ou rede pode se perder. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.': 'In Deposit, copy your wallet address and send USDC on the Base network. USDC only and Base only: another coin or network may be lost. You also need a little ETH on Base for the fee. Then, in Earn, choose how much to put to work.',
+    'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. O foco do Flex é USDC (e ETH para taxas) na rede Base: outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.': 'In Deposit, copy your wallet address and send USDC on the Base network. Flex focuses on USDC (and ETH for fees) on the Base network: other coins sent on Base stay in your wallet, but Flex does not support them. You also need a little ETH on Base for the fee. Then, in Earn, choose how much to put to work.',
     'Resposta automática. A equipe também recebeu a sua mensagem e responde aqui se precisar.': 'Automatic reply. The team also received your message and will answer here if needed.',
     'Sim, para a taxa da rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar.': 'Yes, for the network fee (cents of a dollar per operation). Send about US$ 1 in ETH, on the Base network, to the address in the Deposit tab.',
     'Quanto rende?': 'How much does it earn?',
     'A taxa do cofre varia e não é garantida, e há risco de perda. Os detalhes estão em Render, em "Como funciona e riscos".': 'The vault rate varies and is not guaranteed, and there is a risk of loss. Details are in Render, under "How it works and risks".',
     'Como resgatar?': 'How do I withdraw?',
     'Em Render, use Resgatar. O USDC volta para a sua carteira, desde que o cofre tenha liquidez.': 'In Render, use Withdraw. The USDC goes back to your wallet, as long as the vault has liquidity.',
-    'Enviei pela rede errada': 'I sent on the wrong network',
-    'Conte aqui, com o endereço da transação, e a equipe olha. Não há garantia de recuperação.': 'Tell us here, with the transaction address, and the team will look. Recovery is not guaranteed.',
+    'Enviei outra moeda': 'I sent another coin',
+    'Se foi pela rede Base, a moeda continua na sua carteira, mas o Flex só dá suporte a USDC e ETH. Para tirá-la de lá, abra Carteira, toque em “Exportar chave privada” e importe a chave em outra carteira, como a MetaMask. Guarde a chave com cuidado e nunca a envie a ninguém. Se foi por outra rede, conte aqui, com o endereço da transação, e a equipe olha. Não há garantia de recuperação.': 'If it was on the Base network, the coin is still in your wallet, but Flex only supports USDC and ETH. To take it out, open Wallet, tap “Export private key” and import the key into another wallet, such as MetaMask. Keep the key safe and never send it to anyone. If it was on another network, tell us here, with the transaction address, and the team will look. Recovery is not guaranteed.',
     'Perdi meu e-mail': 'I lost access to my email',
     'Só a chave privada exportada recupera a carteira. Se você exportou, guarde-a. Se não, fale com a equipe.': 'Only the exported private key recovers the wallet. If you exported it, keep it safe. If not, talk to the team.',
     'E o Pix?': 'What about Pix?',
@@ -1000,18 +1000,18 @@ function parseAmountUI(s){
 
 /* ---------- suporte ---------- */
 const FAQ={
-  'Como depositar?':'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. Só USDC e só Base: outra moeda ou rede pode se perder. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.',
+  'Como depositar?':'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. O foco do Flex é USDC (e ETH para taxas) na rede Base: outras moedas enviadas pela Base ficam na sua carteira, mas o Flex não dá suporte a elas. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.',
   'Onde está meu dinheiro?':'Na sua carteira e, se você depositou, no cofre. Tudo na rede Base. O Flex não guarda o seu dinheiro: os saldos são lidos da blockchain.',
   'Preciso de ETH?':'Sim, para a taxa da rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar.',
   'Quanto rende?':'A taxa do cofre varia e não é garantida, e há risco de perda. Os detalhes estão em Render, em "Como funciona e riscos".',
   'Como resgatar?':'Em Render, use Resgatar. O USDC volta para a sua carteira, desde que o cofre tenha liquidez.',
-  'Enviei pela rede errada':'Conte aqui, com o endereço da transação, e a equipe olha. Não há garantia de recuperação.',
+  'Enviei outra moeda':'Se foi pela rede Base, a moeda continua na sua carteira, mas o Flex só dá suporte a USDC e ETH. Para tirá-la de lá, abra Carteira, toque em “Exportar chave privada” e importe a chave em outra carteira, como a MetaMask. Guarde a chave com cuidado e nunca a envie a ninguém. Se foi por outra rede, conte aqui, com o endereço da transação, e a equipe olha. Não há garantia de recuperação.',
   'Perdi meu e-mail':'Só a chave privada exportada recupera a carteira. Se você exportou, guarde-a. Se não, fale com a equipe.',
   'E o Pix?':'Ainda não está disponível. Quando estiver, aparece na aba Pix.'
 };
 // Resposta automática: reconhece o assunto da mensagem e responde na hora com o texto do FAQ (só no app, não é gravada).
 const AUTO_RULES=[
-  ['Enviei pela rede errada',/rede errada|wrong network|enviei (errado|para (a )?rede)|sent .*wrong/],
+  ['Enviei outra moeda',/rede errada|wrong network|outra moeda|outro token|other (coin|token)|enviei (errado|para (a )?rede)|sent .*wrong/],
   ['Perdi meu e-mail',/perdi|esqueci|recuperar|nao consigo entrar|lost (my )?(email|access)|recover/],
   ['E o Pix?',/\bpix\b/],
   ['Como resgatar?',/resgat|sacar|saque|retirar|withdraw|redeem|cash ?out/],
