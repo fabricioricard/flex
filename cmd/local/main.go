@@ -19,6 +19,7 @@ func main() {
 	mux.HandleFunc("/api/support", app.HandleSupport)
 	mux.HandleFunc("/api/admin-support", app.HandleAdminSupport)
 	mux.HandleFunc("/api/whoami", app.HandleWhoAmI)
+	mux.HandleFunc("/api/activity", app.HandleActivity)
 	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	files := http.FileServer(http.Dir("public"))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

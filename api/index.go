@@ -25,6 +25,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.HandleSupport(w, r)
 	case "admin-support":
 		app.HandleAdminSupport(w, r)
+	case "activity":
+		app.HandleActivity(w, r)
 	case "whoami":
 		app.HandleWhoAmI(w, r)
 	default:

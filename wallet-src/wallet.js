@@ -30,22 +30,26 @@ const VAULT = {
 const client = createPublicClient({ chain: net.chain, transport: http(net.rpc) });
 
 // Fonte reserva do histórico: lê as transferências de USDC direto da rede Base (RPC), sem depender da Blockscout.
-// Cobre cerca de 9 dias (blocos de 2 s); suficiente como reserva. Devolve itens no formato que parseActivity entende.
+// Só cobre as últimas ~33 horas: é o último recurso. Devolve itens no formato que parseActivity entende.
 const TRANSFER_EVT = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');
 async function activityFromRpc(addr) {
   const latest = await client.getBlockNumber();
-  const STEP = 40000n, CHUNKS = 10n;
+  // O RPC público da Base recomenda intervalos de até 2.000 blocos; 30 trechos cobrem ~33 horas.
+  const STEP = 2000n, CHUNKS = 30;
   const seen = new Map();
   let okCalls = 0;
-  for (let i = 0n; i < CHUNKS; i++) {
-    const toBlock = latest - i * STEP;
-    if (toBlock < 0n) break;
-    let fromBlock = toBlock - STEP + 1n;
-    if (fromBlock < 0n) fromBlock = 0n;
-    const rs = await Promise.all([{ from: addr }, { to: addr }].map((args) =>
-      client.getLogs({ address: USDC, event: TRANSFER_EVT, args, fromBlock, toBlock }).then((r) => { okCalls++; return r; }).catch(() => []),
-    ));
-    for (const l of rs.flat()) seen.set(`${l.transactionHash}:${l.logIndex}`, l);
+  for (let batch = 0; batch < CHUNKS; batch += 10) {
+    const jobs = [];
+    for (let k = batch; k < Math.min(batch + 10, CHUNKS); k++) {
+      const toBlock = latest - BigInt(k) * STEP;
+      if (toBlock < 0n) break;
+      const fromBlock = toBlock - STEP + 1n > 0n ? toBlock - STEP + 1n : 0n;
+      for (const args of [{ from: addr }, { to: addr }]) {
+        jobs.push(client.getLogs({ address: USDC, event: TRANSFER_EVT, args, fromBlock, toBlock })
+          .then((r) => { okCalls++; return r; }).catch(() => []));
+      }
+    }
+    for (const l of (await Promise.all(jobs)).flat()) seen.set(`${l.transactionHash}:${l.logIndex}`, l);
     if (seen.size >= 20) break;
   }
   if (okCalls === 0) throw new Error('RPC sem resposta');
@@ -301,10 +305,11 @@ const api = {
   async activity(addr) {
     const ctx = { me: addr, vault: VAULT.address, usdc: USDC };
     const url = `https://base.blockscout.com/api/v2/addresses/${addr}/token-transfers?type=ERC-20`;
-    for (let i = 0; i < 2; i++) {
-      try { return parseActivity(await getJSON(url, 9000), ctx); } catch {}
-    }
-    // Blockscout indisponível: lê direto da rede Base.
+    // 1) Pelo servidor do Flex (não depende de o navegador alcançar a Blockscout).
+    try { return parseActivity(await getJSON(`/api/activity?address=${addr}`, 10000), ctx); } catch {}
+    // 2) Direto da Blockscout.
+    try { return parseActivity(await getJSON(url, 9000), ctx); } catch {}
+    // 3) Último recurso: lê direto da rede Base (só as últimas horas).
     return parseActivity({ items: await activityFromRpc(addr) }, ctx);
   },
 
