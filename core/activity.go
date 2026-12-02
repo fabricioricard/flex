@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"math/big"
 	"net/http"
@@ -41,14 +43,21 @@ func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
 		errJSON(w, 400, "endereço inválido")
 		return
 	}
+	detail := ""
 	body, err := blockscoutActivity(r.Context(), addr)
 	if err != nil {
+		detail = "blockscout: " + err.Error()
 		if key := strings.TrimSpace(os.Getenv("ALCHEMY_API_KEY")); key != "" {
 			body, err = alchemyActivity(r.Context(), key, addr)
+			if err != nil {
+				detail += "; alchemy: " + err.Error()
+			}
+		} else {
+			detail += "; alchemy: chave ALCHEMY_API_KEY não configurada neste deploy"
 		}
 	}
 	if err != nil {
-		errJSON(w, 502, "explorador indisponível")
+		writeJSON(w, 502, map[string]string{"error": "explorador indisponível", "detail": detail})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -68,11 +77,11 @@ func blockscoutActivity(parent context.Context, addr string) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("sem resposta (timeout ou rede)")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, io.ErrUnexpectedEOF
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 }
@@ -108,15 +117,20 @@ func alchemyCall(ctx context.Context, key string, filter map[string]any) ([]alch
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, io.ErrUnexpectedEOF // não repassa o erro: ele pode conter a URL com a chave
+		return nil, errors.New("sem resposta (timeout ou rede)") // não repassa o erro: ele pode conter a URL com a chave
 	}
 	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if resp.StatusCode != http.StatusOK {
-		return nil, io.ErrUnexpectedEOF
+		return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
 	}
 	var out alchemyResp
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&out); err != nil || out.Error != nil {
-		return nil, io.ErrUnexpectedEOF
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, errors.New("resposta inválida")
+	}
+	if out.Error != nil {
+		b, _ := json.Marshal(out.Error)
+		return nil, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
 	}
 	return out.Result.Transfers, nil
 }
@@ -135,7 +149,7 @@ func alchemyActivity(parent context.Context, key, addr string) ([]byte, error) {
 	sent, err1 := alchemyCall(ctx, key, base("fromAddress"))
 	got, err2 := alchemyCall(ctx, key, base("toAddress"))
 	if err1 != nil && err2 != nil {
-		return nil, io.ErrUnexpectedEOF
+		return nil, err1
 	}
 	seen := map[string]bool{}
 	type row struct {
@@ -176,3 +190,13 @@ func alchemyActivity(parent context.Context, key, addr string) ([]byte, error) {
 }
 
 var evmHash = regexp.MustCompile(`^0x[0-9a-fA-F]{64}$`)
+
+// shorten corta a mensagem de erro e garante que a chave não apareça nela.
+func shorten(b []byte, key string) string {
+	t := strings.ReplaceAll(string(b), key, "***")
+	t = strings.Join(strings.Fields(t), " ")
+	if len(t) > 140 {
+		t = t[:140]
+	}
+	return t
+}

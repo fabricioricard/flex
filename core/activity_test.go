@@ -68,3 +68,29 @@ func TestHandleActivityAlchemyFallback(t *testing.T) {
 		t.Fatalf("sem chave e com Blockscout fora deveria dar 502, deu %d", rec.Code)
 	}
 }
+
+func TestActivityDetailNeverLeaksKey(t *testing.T) {
+	blk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
+	defer blk.Close()
+	alc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(401)
+		_, _ = w.Write([]byte(`{"error":"invalid key SECRETKEY"}`))
+	}))
+	defer alc.Close()
+	ob, oa := activityBase, alchemyBase
+	activityBase, alchemyBase = blk.URL, alc.URL+"/v2/"
+	defer func() { activityBase, alchemyBase = ob, oa }()
+	t.Setenv("ALCHEMY_API_KEY", "SECRETKEY")
+	rec := httptest.NewRecorder()
+	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	b := rec.Body.String()
+	if rec.Code != 502 || strings.Contains(b, "SECRETKEY") || !strings.Contains(b, "HTTP 503") || !strings.Contains(b, "HTTP 401") {
+		t.Fatalf("detalhe inesperado: %d %s", rec.Code, b)
+	}
+	t.Setenv("ALCHEMY_API_KEY", "")
+	rec = httptest.NewRecorder()
+	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	if !strings.Contains(rec.Body.String(), "não configurada") {
+		t.Fatalf("deveria avisar chave ausente: %s", rec.Body.String())
+	}
+}
