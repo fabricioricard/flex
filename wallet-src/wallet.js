@@ -5,7 +5,7 @@ import {
   sendEvmTransaction, signOut, createEvmKeyExportIframe, getAccessToken,
 } from '@coinbase/cdp-core';
 import {
-  createPublicClient, http, encodeFunctionData, formatUnits, formatEther, isAddress,
+  createPublicClient, http, encodeFunctionData, formatUnits, formatEther, isAddress, parseAbiItem,
 } from 'viem';
 import { base } from 'viem/chains';
 import {
@@ -28,6 +28,40 @@ const VAULT = {
   name: 'Steakhouse Prime USDC', protocol: 'Morpho', curator: 'Steakhouse',
 };
 const client = createPublicClient({ chain: net.chain, transport: http(net.rpc) });
+
+// Fonte reserva do histórico: lê as transferências de USDC direto da rede Base (RPC), sem depender da Blockscout.
+// Cobre cerca de 9 dias (blocos de 2 s); suficiente como reserva. Devolve itens no formato que parseActivity entende.
+const TRANSFER_EVT = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');
+async function activityFromRpc(addr) {
+  const latest = await client.getBlockNumber();
+  const STEP = 40000n, CHUNKS = 10n;
+  const seen = new Map();
+  let okCalls = 0;
+  for (let i = 0n; i < CHUNKS; i++) {
+    const toBlock = latest - i * STEP;
+    if (toBlock < 0n) break;
+    let fromBlock = toBlock - STEP + 1n;
+    if (fromBlock < 0n) fromBlock = 0n;
+    const rs = await Promise.all([{ from: addr }, { to: addr }].map((args) =>
+      client.getLogs({ address: USDC, event: TRANSFER_EVT, args, fromBlock, toBlock }).then((r) => { okCalls++; return r; }).catch(() => []),
+    ));
+    for (const l of rs.flat()) seen.set(`${l.transactionHash}:${l.logIndex}`, l);
+    if (seen.size >= 20) break;
+  }
+  if (okCalls === 0) throw new Error('RPC sem resposta');
+  const logs = [...seen.values()].sort((a, b) => (a.blockNumber < b.blockNumber ? 1 : -1)).slice(0, 25);
+  const blocks = [...new Set(logs.map((l) => l.blockNumber))];
+  const ts = new Map();
+  await Promise.all(blocks.map((b) => client.getBlock({ blockNumber: b }).then((x) => ts.set(b, Number(x.timestamp) * 1000)).catch(() => {})));
+  return logs.map((l) => ({
+    token: { address_hash: USDC, decimals: '6' },
+    from: { hash: l.args.from }, to: { hash: l.args.to },
+    transaction_hash: l.transactionHash,
+    total: { value: String(l.args.value), decimals: '6' },
+    timestamp: new Date(ts.get(l.blockNumber) || 0).toISOString(),
+  }));
+}
+
 let projectId = null;
 let flowId = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -265,8 +299,13 @@ const api = {
   },
   /** Últimas transferências de USDC da carteira (Blockscout). Lança erro se a consulta falhar. */
   async activity(addr) {
-    const j = await getJSON(`https://base.blockscout.com/api/v2/addresses/${addr}/token-transfers?type=ERC-20`, 9000);
-    return parseActivity(j, { me: addr, vault: VAULT.address, usdc: USDC });
+    const ctx = { me: addr, vault: VAULT.address, usdc: USDC };
+    const url = `https://base.blockscout.com/api/v2/addresses/${addr}/token-transfers?type=ERC-20`;
+    for (let i = 0; i < 2; i++) {
+      try { return parseActivity(await getJSON(url, 9000), ctx); } catch {}
+    }
+    // Blockscout indisponível: lê direto da rede Base.
+    return parseActivity({ items: await activityFromRpc(addr) }, ctx);
   },
 
   /** Mostra o botão seguro da Coinbase que copia a chave privada para a área de transferência. */
