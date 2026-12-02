@@ -652,6 +652,9 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'Onde está meu dinheiro?': 'Where is my money?',
     'Na sua carteira e, se você depositou, no cofre. Tudo na rede Base. O Flex não guarda o seu dinheiro: os saldos são lidos da blockchain.': 'In your wallet and, if you deposited, in the vault. All on the Base network. Flex does not hold your money: balances are read from the blockchain.',
     'Preciso de ETH?': 'Do I need ETH?',
+    'Como depositar?': 'How do I deposit?',
+    'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. Só USDC e só Base: outra moeda ou rede pode se perder. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.': 'In Deposit, copy your wallet address and send USDC on the Base network. USDC only and Base only: another coin or network may be lost. You also need a little ETH on Base for the fee. Then, in Earn, choose how much to put to work.',
+    'Resposta automática. A equipe também recebeu a sua mensagem e responde aqui se precisar.': 'Automatic reply. The team also received your message and will answer here if needed.',
     'Sim, para a taxa da rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar.': 'Yes, for the network fee (cents of a dollar per operation). Send about US$ 1 in ETH, on the Base network, to the address in the Deposit tab.',
     'Quanto rende?': 'How much does it earn?',
     'A taxa do cofre varia e não é garantida, e há risco de perda. Os detalhes estão em Render, em "Como funciona e riscos".': 'The vault rate varies and is not guaranteed, and there is a risk of loss. Details are in Render, under "How it works and risks".',
@@ -997,6 +1000,7 @@ function parseAmountUI(s){
 
 /* ---------- suporte ---------- */
 const FAQ={
+  'Como depositar?':'Em Depositar, copie o endereço da sua carteira e envie USDC pela rede Base. Só USDC e só Base: outra moeda ou rede pode se perder. Você também precisa de um pouco de ETH na Base para a taxa. Depois, em Render, escolha quanto colocar para render.',
   'Onde está meu dinheiro?':'Na sua carteira e, se você depositou, no cofre. Tudo na rede Base. O Flex não guarda o seu dinheiro: os saldos são lidos da blockchain.',
   'Preciso de ETH?':'Sim, para a taxa da rede (centavos de dólar por operação). Envie cerca de US$ 1 em ETH, pela rede Base, para o endereço da aba Depositar.',
   'Quanto rende?':'A taxa do cofre varia e não é garantida, e há risco de perda. Os detalhes estão em Render, em "Como funciona e riscos".',
@@ -1005,6 +1009,22 @@ const FAQ={
   'Perdi meu e-mail':'Só a chave privada exportada recupera a carteira. Se você exportou, guarde-a. Se não, fale com a equipe.',
   'E o Pix?':'Ainda não está disponível. Quando estiver, aparece na aba Pix.'
 };
+// Resposta automática: reconhece o assunto da mensagem e responde na hora com o texto do FAQ (só no app, não é gravada).
+const AUTO_RULES=[
+  ['Enviei pela rede errada',/rede errada|wrong network|enviei (errado|para (a )?rede)|sent .*wrong/],
+  ['Perdi meu e-mail',/perdi|esqueci|recuperar|nao consigo entrar|lost (my )?(email|access)|recover/],
+  ['E o Pix?',/\bpix\b/],
+  ['Como resgatar?',/resgat|sacar|saque|retirar|withdraw|redeem|cash ?out/],
+  ['Preciso de ETH?',/\beth\b|taxa de rede|\bgas\b|network fee/],
+  ['Quanto rende?',/rend(e|imento|er)|juros|\bapy\b|yield|interest|\bearn/],
+  ['Onde está meu dinheiro?',/onde (esta|fica)|meu dinheiro|meu saldo|where.*(money|funds|balance)/],
+  ['Como depositar?',/deposit|colocar dinheiro|enviar usdc|como envio|add funds|send usdc/]
+];
+function autoTopic(text){
+  const t=String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  for(const [k,re] of AUTO_RULES) if(re.test(t)) return k;
+  return null;
+}
 let sMsgs=[], sReadAt=0, sLocal=[], sTimer=null, sBusy=false, sFirst=true, sTick=0, sActive=Date.now(), sGreeted=false;
 const SEEN_KEY='flexSeen';
 const seenTs=()=>{try{return Number(localStorage.getItem(SEEN_KEY)||0)}catch(e){return 0}};
@@ -1092,7 +1112,9 @@ $('sSend').onclick=async()=>{
     const body={text}; if($('sAddr').checked && wAddr) body.addr=wAddr;
     const j=await sApi({method:'POST',body:JSON.stringify(body)});
     sMsgs[sMsgs.indexOf(tmp)]=j.message;
-    if(!sGreeted && !sMsgs.some(x=>x.from==='admin')){ sGreeted=true; sLocal.push({kind:'bot',text:'Recebemos a sua mensagem. A equipe responde aqui na conversa. Você também verá um aviso em Ajuda quando chegar a resposta.',ts:Date.now()}) }
+    const topic=autoTopic(text);
+    if(topic){ sLocal.push({kind:'bot',text:FAQ[topic],ts:Date.now()},{kind:'bot',text:'Resposta automática. A equipe também recebeu a sua mensagem e responde aqui se precisar.',ts:Date.now()+1,chips:true}) }
+    else if(!sGreeted && !sMsgs.some(x=>x.from==='admin')){ sGreeted=true; sLocal.push({kind:'bot',text:'Recebemos a sua mensagem. A equipe responde aqui na conversa. Você também verá um aviso em Ajuda quando chegar a resposta.',ts:Date.now()}) }
   }catch(e){ sMsgs.splice(sMsgs.indexOf(tmp),1); box.value=text; growBox(); wMsg(m,e.message,false) }
   sBusy=false; $('sSend').disabled=false; drawChat();
 };
