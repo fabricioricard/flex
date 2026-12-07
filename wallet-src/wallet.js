@@ -96,11 +96,10 @@ async function estimateGasRetry(args) {
 }
 
 /** Monta e envia uma transação EIP-1559 pela carteira da pessoa. Devolve o hash. */
+const lastNonce = {}; // último nonce enviado por endereço (evita "nonce too low" com RPC atrasado)
+
 async function sendTx(from, to, data, revertMsg) {
-  const [nonce, fees] = await Promise.all([
-    client.getTransactionCount({ address: from, blockTag: 'pending' }),
-    client.estimateFeesPerGas(),
-  ]);
+  const fees = await client.estimateFeesPerGas();
   let gas;
   try {
     gas = await estimateGasRetry({ account: from, to, data });
@@ -109,18 +108,34 @@ async function sendTx(from, to, data, revertMsg) {
     if (/revert|exceed|insufficient|allowance|transfer/i.test(m)) throw new Error(revertMsg || 'A rede recusou a operação. Nada foi movido.');
     throw e;
   }
-  const r = await sendEvmTransaction({
-    evmAccount: from,
-    network: net.cdp,
-    transaction: {
-      to, data, value: 0n, nonce,
-      gas: (gas * 12n) / 10n,
-      maxFeePerGas: fees.maxFeePerGas,
-      maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
-      chainId: net.chain.id, type: 'eip1559',
-    },
-  });
-  return r.transactionHash;
+  const key = String(from).toLowerCase();
+  let lastErr;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const rpcNonce = await client.getTransactionCount({ address: from, blockTag: 'pending' });
+    const nonce = Math.max(Number(rpcNonce), (lastNonce[key] ?? -1) + 1);
+    try {
+      const r = await sendEvmTransaction({
+        evmAccount: from,
+        network: net.cdp,
+        transaction: {
+          to, data, value: 0n, nonce,
+          gas: (gas * 12n) / 10n,
+          maxFeePerGas: fees.maxFeePerGas,
+          maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
+          chainId: net.chain.id, type: 'eip1559',
+        },
+      });
+      lastNonce[key] = nonce;
+      return r.transactionHash;
+    } catch (e) {
+      lastErr = e;
+      const m = String(e?.shortMessage || e?.message || '');
+      if (!/nonce.{0,12}(too )?low|already known|nonce has already/i.test(m)) throw e;
+      lastNonce[key] = Math.max(lastNonce[key] ?? -1, nonce); // o nonce já foi usado: tenta o próximo
+      await sleep(1500);
+    }
+  }
+  throw lastErr;
 }
 
 async function confirmTx(hash) {
