@@ -27,6 +27,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.HandleAdminSupport(w, r)
 	case "activity":
 		app.HandleActivity(w, r)
+	case "earnings":
+		app.HandleEarnings(w, r)
 	case "whoami":
 		app.HandleWhoAmI(w, r)
 	default:

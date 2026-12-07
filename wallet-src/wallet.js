@@ -331,6 +331,13 @@ const api = {
     return parseActivity({ items: await activityFromRpc(addr) }, ctx);
   },
 
+  /** Total já depositado e já resgatado do cofre (USDC, 6 casas), pelo servidor do Flex. Lança erro se falhar. */
+  async earnings(addr) {
+    const j = await getJSON(`/api/earnings?address=${addr}`, 12000);
+    if (!/^\d+$/.test(String(j?.deposited ?? '')) || !/^\d+$/.test(String(j?.withdrawn ?? ''))) throw new Error('Resposta inválida.');
+    return { deposited: BigInt(j.deposited), withdrawn: BigInt(j.withdrawn) };
+  },
+
   /** Mostra o botão seguro da Coinbase que copia a chave privada para a área de transferência. */
   async exportKey(target, onStatus) {
     await ensureSession();

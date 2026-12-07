@@ -286,6 +286,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <div><span class="k">Na carteira</span><b id="sWallet">—</b></div>
         <div><span class="k">Taxa ao ano</span><b id="apy">—</b></div>
       </div>
+      <div class="ethrow" id="gainRow"><span>Quanto já rendeu</span><b class="pos" id="sGain">—</b></div>
       <div class="ethrow"><span>ETH para taxas de rede</span><b id="sEth">—</b></div>
     </div>
     <div class="actions">
@@ -681,6 +682,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
     'A rede está demorando para confirmar. Veja o status no explorador e atualize depois.': 'The network is taking a while to confirm. Check the status on the explorer and refresh later.',
     'A transação falhou na rede.': 'The transaction failed on the network.',
     'Não foi possível ler seus saldos agora.': 'Could not read your balances right now.',
+    'Quanto já rendeu': 'Total earned',
     'Endereço de destino inválido.': 'Invalid destination address.',
     'Esse endereço não pode receber USDC com segurança. Confira o destino.': 'This address cannot safely receive USDC. Check the destination.',
     'Valor inválido. Use no máximo 6 casas decimais.': 'Invalid amount. Use at most 6 decimal places.',
@@ -849,7 +851,7 @@ function unitsStr(u){const s=u.toString().padStart(7,'0');const i=s.slice(0,-6),
 /* ---------- dados reais (lidos da blockchain) ---------- */
 function backedUp(){try{return localStorage.getItem('flexBackup')==='1'}catch(e){return false}}
 const MIN_ETH=50000000000000n; /* 0,00005 ETH: folga para aprovar + depositar na Base */
-let P=null, apyV=null, rate=null, ethUsdV=null, act=null, actFail=false, gate='load', busyOp=false, refreshing=null;
+let P=null, earn=null, apyV=null, rate=null, ethUsdV=null, act=null, actFail=false, gate='load', busyOp=false, refreshing=null;
 const GATE_TXT={
   off:'A carteira ainda não está configurada.',
   login:'Para ver seu saldo e começar a render, ative sua carteira. Leva um minuto.',
@@ -888,6 +890,13 @@ function renderAll(){
   $('brlEst').textContent=has&&rate?(total>0?'≈ '+brl(total*rate)+' · ':'')+'1 USDC ≈ '+brl(rate)+' (aprox.)':'';
   $('sEarn').textContent=has?fmt(P.vaultAssets):'—';
   $('sWallet').textContent=has?fmt(P.usdc):'—';
+  { const g=$('sGain'), row=$('gainRow'); let t='—', show=true;
+    if(has&&earn&&earn.shares===P.sharesUnits){
+      const gain=P.assetsUnits+earn.withdrawn-earn.deposited, gp=gain>0n?gain:0n, v=Number(gp)/1e6;
+      if(earn.deposited===0n&&P.assetsUnits===0n) show=false;
+      else t='+'+fmt(v)+' USDC'+(rate?' ≈ '+brl(v*rate):'');
+    }
+    row.classList.toggle('hide',!show); g.textContent=t }
   { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(ethUsdV?' ≈ US$ '+(Number(P.eth)*ethUsdV).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2}):'')+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
   const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
   $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;
@@ -905,12 +914,13 @@ function refreshAll(){
   if(refreshing) return refreshing;
   refreshing=(async()=>{
     try{ gate=await ensureAddr() }catch(e){ gate='err' }
-    if(gate!=='ok'){ P=null; renderAll(); return }
+    if(gate!=='ok'){ P=null; earn=null; renderAll(); return }
     try{ P=await W.portfolio(wAddr) }catch(e){ P=null }
     renderAll();
     W.apy().then(x=>{apyV=x;renderAll()}).catch(()=>{});
     W.usdBrl().then(x=>{rate=x;renderAll()}).catch(()=>{});
     W.ethUsd().then(x=>{ethUsdV=x;renderAll()}).catch(()=>{});
+    if(P){ const sh=P.sharesUnits; W.earnings(wAddr).then(x=>{earn={deposited:x.deposited,withdrawn:x.withdrawn,shares:sh};renderAll()}).catch(()=>{}) }
     loadActivity();
   })().finally(()=>{refreshing=null});
   return refreshing;
