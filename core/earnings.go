@@ -15,75 +15,90 @@ import (
 	"time"
 )
 
-// Quanto a pessoa já depositou e já resgatou do cofre, somando os eventos Deposit e Withdraw
-// (ERC-4626) dela desde sempre. O app calcula o rendimento: saldo atual + resgatado − depositado.
+// Quanto a pessoa já depositou e já resgatou do cofre, somando as transferências de USDC dela
+// para o cofre (depósitos) e do cofre para ela (resgates), desde sempre.
+// O app calcula o rendimento: saldo atual + resgatado − depositado.
+// Usa alchemy_getAssetTransfers, que funciona no plano gratuito (eth_getLogs não: limita a 10 blocos).
 // Dado público da blockchain. A chave da Alchemy fica no servidor e nunca vai para o navegador.
 
 const (
 	baseVault     = "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9"
-	topicDeposit  = "0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7" // Deposit(address,address,uint256,uint256)
-	topicWithdraw = "0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db" // Withdraw(address,address,address,uint256,uint256)
+	earnPageLimit = 10 // até 10 páginas de 1000 transferências
 )
 
-type rpcLog struct {
-	Data    string `json:"data"`
-	Removed bool   `json:"removed"`
+type pagedTransfer struct {
+	RawContract struct {
+		Value string `json:"value"`
+	} `json:"rawContract"`
 }
 
-type rpcLogsResp struct {
-	Result []rpcLog `json:"result"`
-	Error  any      `json:"error"`
+type pagedResp struct {
+	Result struct {
+		Transfers []pagedTransfer `json:"transfers"`
+		PageKey   string          `json:"pageKey"`
+	} `json:"result"`
+	Error any `json:"error"`
 }
 
-// alchemyLogs chama eth_getLogs no cofre, filtrando pelo dono nos tópicos indicados.
-func alchemyLogs(ctx context.Context, key string, topics []any) ([]rpcLog, error) {
-	payload, _ := json.Marshal(map[string]any{
-		"jsonrpc": "2.0", "id": 1, "method": "eth_getLogs",
-		"params": []any{map[string]any{"fromBlock": "0x0", "toBlock": "latest", "address": baseVault, "topics": topics}},
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, alchemyBase+key, bytes.NewReader(payload))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, errors.New("sem resposta (timeout ou rede)") // o erro original pode conter a URL com a chave
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
-	}
-	var out rpcLogsResp
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, errors.New("resposta inválida")
-	}
-	if out.Error != nil {
-		b, _ := json.Marshal(out.Error)
-		return nil, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
-	}
-	return out.Result, nil
-}
-
-// sumAssets soma o primeiro campo (assets, 32 bytes) do data de cada log.
-func sumAssets(logs []rpcLog) (*big.Int, error) {
+// sumTransfers soma o valor (unidades do USDC, 6 casas) de todas as páginas do filtro.
+func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
 	total := new(big.Int)
-	for _, l := range logs {
-		if l.Removed {
-			continue
+	pageKey := ""
+	for page := 0; page < earnPageLimit; page++ {
+		filter := map[string]any{
+			"fromBlock": "0x0", "toBlock": "latest",
+			"fromAddress": from, "toAddress": to,
+			"contractAddresses": []string{baseUSDC},
+			"category":          []string{"erc20"},
+			"excludeZeroValue":  true,
+			"maxCount":          "0x3e8",
+			"order":             "asc",
 		}
-		d := strings.TrimPrefix(strings.ToLower(l.Data), "0x")
-		if len(d) < 64 {
-			return nil, errors.New("log inválido")
+		if pageKey != "" {
+			filter["pageKey"] = pageKey
 		}
-		v, ok := new(big.Int).SetString(d[:64], 16)
-		if !ok {
-			return nil, errors.New("log inválido")
+		payload, _ := json.Marshal(map[string]any{
+			"jsonrpc": "2.0", "id": 1, "method": "alchemy_getAssetTransfers", "params": []any{filter},
+		})
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, alchemyBase+key, bytes.NewReader(payload))
+		if err != nil {
+			return nil, err
 		}
-		total.Add(total, v)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return nil, errors.New("sem resposta (timeout ou rede)") // o erro original pode conter a URL com a chave
+		}
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
+		}
+		var out pagedResp
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, errors.New("resposta inválida")
+		}
+		if out.Error != nil {
+			b, _ := json.Marshal(out.Error)
+			return nil, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
+		}
+		for _, t := range out.Result.Transfers {
+			h := strings.TrimPrefix(strings.ToLower(t.RawContract.Value), "0x")
+			if h == "" {
+				continue
+			}
+			v, ok := new(big.Int).SetString(h, 16)
+			if !ok {
+				return nil, errors.New("valor inválido")
+			}
+			total.Add(total, v)
+		}
+		pageKey = out.Result.PageKey
+		if pageKey == "" {
+			return total, nil
+		}
 	}
-	return total, nil
+	return nil, errors.New("histórico longo demais")
 }
 
 // GET /api/earnings?address=0x... → {"deposited":"<unidades>","withdrawn":"<unidades>"} (USDC, 6 casas)
@@ -103,18 +118,17 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 		errJSON(w, 503, "rendimento ainda não configurado neste deploy (ALCHEMY_API_KEY)")
 		return
 	}
-	owner := "0x" + strings.Repeat("0", 24) + strings.ToLower(addr[2:])
 	ctx, cancel := context.WithTimeout(r.Context(), 9*time.Second)
 	defer cancel()
 
 	var (
 		wg            sync.WaitGroup
-		dep, wd       []rpcLog
+		dep, wd       *big.Int
 		errDep, errWd error
 	)
 	wg.Add(2)
-	go func() { defer wg.Done(); dep, errDep = alchemyLogs(ctx, key, []any{topicDeposit, nil, owner}) }()
-	go func() { defer wg.Done(); wd, errWd = alchemyLogs(ctx, key, []any{topicWithdraw, nil, nil, owner}) }()
+	go func() { defer wg.Done(); dep, errDep = sumTransfers(ctx, key, addr, baseVault) }()
+	go func() { defer wg.Done(); wd, errWd = sumTransfers(ctx, key, baseVault, addr) }()
 	wg.Wait()
 	if errDep != nil || errWd != nil {
 		e := errDep
@@ -124,11 +138,5 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, map[string]string{"error": "não foi possível ler o histórico agora", "detail": e.Error()})
 		return
 	}
-	sd, err1 := sumAssets(dep)
-	sw, err2 := sumAssets(wd)
-	if err1 != nil || err2 != nil {
-		errJSON(w, 502, "histórico inesperado")
-		return
-	}
-	writeJSON(w, 200, map[string]string{"deposited": sd.String(), "withdrawn": sw.String()})
+	writeJSON(w, 200, map[string]string{"deposited": dep.String(), "withdrawn": wd.String()})
 }
