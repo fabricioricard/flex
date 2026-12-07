@@ -247,6 +247,9 @@ const api = {
   /** Valida destino e valor antes de enviar. Devolve mensagem de erro ou null. */
   validateSend(to, amount, usdcUnits) {
     if (!isAddress(to)) return 'Endereço de destino inválido.';
+    const lo = String(to).toLowerCase();
+    if (/^0x0{40}$/.test(lo) || /^0x0{39}1$/.test(lo) || /^0x0{36}dead$/.test(lo) || lo === String(USDC).toLowerCase() || lo === String(VAULT.address).toLowerCase())
+      return 'Esse endereço não pode receber USDC com segurança. Confira o destino.';
     const v = parseAmount(amount);
     if (v === null) return 'Valor inválido. Use no máximo 6 casas decimais.';
     if (v <= 0n) return 'Digite um valor maior que zero.';
