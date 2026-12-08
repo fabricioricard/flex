@@ -17,7 +17,7 @@ function go(tab){
   if(tab==='depositar') loadDeposit();
   if((tab==='home'||tab==='render') && signedIn) refreshAll();
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go]'); if(t) go(t.dataset.go)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]'); if(!t) return; go(t.dataset.go); const sc=t.dataset.scroll; if(sc) setTimeout(()=>{const el=$(sc); if(el&&el.offsetParent) el.scrollIntoView({behavior:'smooth',block:'start'})},350)});
 
 /* ---------- unidades (6 casas) ---------- */
 const unitsOf=s=>{const [i,d='']=String(s).split('.');return BigInt(i+d.padEnd(6,'0').slice(0,6))};
