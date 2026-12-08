@@ -354,7 +354,11 @@ const api = {
   async earnings(addr) {
     const j = await getAuthJSON(`/api/earnings?address=${addr}`, 12000);
     if (!/^\d+$/.test(String(j?.deposited ?? '')) || !/^\d+$/.test(String(j?.withdrawn ?? ''))) throw new Error('Resposta inválida.');
-    return { deposited: BigInt(j.deposited), withdrawn: BigInt(j.withdrawn) };
+    const out = { deposited: BigInt(j.deposited), withdrawn: BigInt(j.withdrawn), month: null };
+    const ok = (x) => /^\d+$/.test(String(x ?? ''));
+    if (ok(j.monthDeposited) && ok(j.monthWithdrawn) && ok(j.monthStartAssets))
+      out.month = { deposited: BigInt(j.monthDeposited), withdrawn: BigInt(j.monthWithdrawn), startAssets: BigInt(j.monthStartAssets) };
+    return out;
   },
 
   /** Mostra o botão seguro da Coinbase que copia a chave privada para a área de transferência. */

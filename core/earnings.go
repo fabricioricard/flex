@@ -30,6 +30,16 @@ type pagedTransfer struct {
 	RawContract struct {
 		Value string `json:"value"`
 	} `json:"rawContract"`
+	Metadata struct {
+		BlockTimestamp string `json:"blockTimestamp"`
+	} `json:"metadata"`
+}
+
+// sums: total de sempre e total do mês corrente (a partir de monthStart).
+type sums struct {
+	total, month *big.Int
+	before       bool // há transferência anterior ao início do mês
+	monthOK      bool // todas as transferências tinham data legível
 }
 
 type pagedResp struct {
@@ -41,8 +51,8 @@ type pagedResp struct {
 }
 
 // sumTransfers soma o valor (unidades do USDC, 6 casas) de todas as páginas do filtro.
-func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
-	total := new(big.Int)
+func sumTransfers(ctx context.Context, key, from, to string, monthStart time.Time) (sums, error) {
+	r := sums{total: new(big.Int), month: new(big.Int), monthOK: true}
 	pageKey := ""
 	for page := 0; page < earnPageLimit; page++ {
 		filter := map[string]any{
@@ -51,6 +61,7 @@ func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
 			"contractAddresses": []string{baseUSDC},
 			"category":          []string{"erc20"},
 			"excludeZeroValue":  true,
+			"withMetadata":      true,
 			"maxCount":          "0x3e8",
 			"order":             "asc",
 		}
@@ -62,25 +73,25 @@ func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
 		})
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, alchemyBase+key, bytes.NewReader(payload))
 		if err != nil {
-			return nil, err
+			return sums{}, err
 		}
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
-			return nil, errors.New("sem resposta (timeout ou rede)") // o erro original pode conter a URL com a chave
+			return sums{}, errors.New("sem resposta (timeout ou rede)") // o erro original pode conter a URL com a chave
 		}
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
+			return sums{}, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
 		}
 		var out pagedResp
 		if err := json.Unmarshal(raw, &out); err != nil {
-			return nil, errors.New("resposta inválida")
+			return sums{}, errors.New("resposta inválida")
 		}
 		if out.Error != nil {
 			b, _ := json.Marshal(out.Error)
-			return nil, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
+			return sums{}, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
 		}
 		for _, t := range out.Result.Transfers {
 			h := strings.TrimPrefix(strings.ToLower(t.RawContract.Value), "0x")
@@ -89,19 +100,164 @@ func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
 			}
 			v, ok := new(big.Int).SetString(h, 16)
 			if !ok {
-				return nil, errors.New("valor inválido")
+				return sums{}, errors.New("valor inválido")
 			}
-			total.Add(total, v)
+			r.total.Add(r.total, v)
+			ts, perr := time.Parse(time.RFC3339, t.Metadata.BlockTimestamp)
+			switch {
+			case perr != nil:
+				r.monthOK = false
+			case ts.Before(monthStart):
+				r.before = true
+			default:
+				r.month.Add(r.month, v)
+			}
 		}
 		pageKey = out.Result.PageKey
 		if pageKey == "" {
-			return total, nil
+			return r, nil
 		}
 	}
-	return nil, errors.New("histórico longo demais")
+	return sums{}, errors.New("histórico longo demais")
 }
 
-// GET /api/earnings?address=0x... → {"deposited":"<unidades>","withdrawn":"<unidades>"} (USDC, 6 casas)
+var nowFn = time.Now
+
+// Início do mês no horário de Brasília (UTC-3, sem horário de verão).
+func monthStartBR(t time.Time) time.Time {
+	loc := time.FixedZone("BRT", -3*3600)
+	n := t.In(loc)
+	return time.Date(n.Year(), n.Month(), 1, 0, 0, 0, 0, loc)
+}
+
+func rpcCall(ctx context.Context, key, method string, params []any) (json.RawMessage, error) {
+	payload, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, alchemyBase+key, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, errors.New("sem resposta (timeout ou rede)")
+	}
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d %s", resp.StatusCode, shorten(raw, key))
+	}
+	var out struct {
+		Result json.RawMessage `json:"result"`
+		Error  any             `json:"error"`
+	}
+	if json.Unmarshal(raw, &out) != nil {
+		return nil, errors.New("resposta inválida")
+	}
+	if out.Error != nil {
+		b, _ := json.Marshal(out.Error)
+		return nil, fmt.Errorf("erro da Alchemy %s", shorten(b, key))
+	}
+	return out.Result, nil
+}
+
+func hexBig(raw json.RawMessage) (*big.Int, error) {
+	var h string
+	if json.Unmarshal(raw, &h) != nil {
+		return nil, errors.New("valor inválido")
+	}
+	h = strings.TrimPrefix(strings.ToLower(h), "0x")
+	if h == "" {
+		return new(big.Int), nil
+	}
+	v, ok := new(big.Int).SetString(h, 16)
+	if !ok {
+		return nil, errors.New("valor inválido")
+	}
+	return v, nil
+}
+
+func blockTime(ctx context.Context, key string, num *big.Int) (int64, error) {
+	tag := "latest"
+	if num != nil {
+		tag = "0x" + num.Text(16)
+	}
+	raw, err := rpcCall(ctx, key, "eth_getBlockByNumber", []any{tag, false})
+	if err != nil {
+		return 0, err
+	}
+	var b struct {
+		Number    string `json:"number"`
+		Timestamp string `json:"timestamp"`
+	}
+	if json.Unmarshal(raw, &b) != nil || b.Timestamp == "" {
+		return 0, errors.New("bloco inválido")
+	}
+	ts, ok := new(big.Int).SetString(strings.TrimPrefix(b.Timestamp, "0x"), 16)
+	if !ok {
+		return 0, errors.New("bloco inválido")
+	}
+	return ts.Int64(), nil
+}
+
+// blockAt acha um bloco da Base perto de "when" (blocos de ~2 s; duas correções bastam).
+func blockAt(ctx context.Context, key string, when time.Time) (*big.Int, error) {
+	raw, err := rpcCall(ctx, key, "eth_blockNumber", nil)
+	if err != nil {
+		return nil, err
+	}
+	latest, err := hexBig(raw)
+	if err != nil {
+		return nil, err
+	}
+	tsNow, err := blockTime(ctx, key, nil)
+	if err != nil {
+		return nil, err
+	}
+	b := new(big.Int).Sub(latest, big.NewInt((tsNow-when.Unix())/2))
+	for i := 0; i < 2; i++ {
+		if b.Sign() <= 0 || b.Cmp(latest) > 0 {
+			return nil, errors.New("bloco fora do intervalo")
+		}
+		ts, err := blockTime(ctx, key, b)
+		if err != nil {
+			return nil, err
+		}
+		b.Add(b, big.NewInt((when.Unix()-ts)/2))
+	}
+	if b.Sign() <= 0 || b.Cmp(latest) > 0 {
+		return nil, errors.New("bloco fora do intervalo")
+	}
+	return b, nil
+}
+
+func callAt(ctx context.Context, key, to, data string, block *big.Int) (*big.Int, error) {
+	raw, err := rpcCall(ctx, key, "eth_call", []any{map[string]string{"to": to, "data": data}, "0x" + block.Text(16)})
+	if err != nil {
+		return nil, err
+	}
+	return hexBig(raw)
+}
+
+// startAssets: quanto a pessoa tinha no cofre (em USDC) no início do mês.
+func startAssets(ctx context.Context, key, addr string, monthStart time.Time) (*big.Int, error) {
+	b, err := blockAt(ctx, key, monthStart)
+	if err != nil {
+		return nil, err
+	}
+	pad := strings.Repeat("0", 24) + strings.ToLower(strings.TrimPrefix(addr, "0x"))
+	shares, err := callAt(ctx, key, baseVault, "0x70a08231"+pad, b) // balanceOf(addr)
+	if err != nil {
+		return nil, err
+	}
+	if shares.Sign() == 0 {
+		return new(big.Int), nil
+	}
+	arg := fmt.Sprintf("%064x", shares)
+	return callAt(ctx, key, baseVault, "0x07a2d13a"+arg, b) // convertToAssets(shares)
+}
+
+// GET /api/earnings?address=0x... → {"deposited","withdrawn"} de sempre (USDC, 6 casas) e, se possível,
+// "monthDeposited","monthWithdrawn","monthStartAssets" do mês corrente (horário de Brasília).
 func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 	if !a.guardAPI(w, r) {
 		return
@@ -123,15 +279,16 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 9*time.Second)
 	defer cancel()
+	ms := monthStartBR(nowFn())
 
 	var (
 		wg            sync.WaitGroup
-		dep, wd       *big.Int
+		dep, wd       sums
 		errDep, errWd error
 	)
 	wg.Add(2)
-	go func() { defer wg.Done(); dep, errDep = sumTransfers(ctx, key, addr, baseVault) }()
-	go func() { defer wg.Done(); wd, errWd = sumTransfers(ctx, key, baseVault, addr) }()
+	go func() { defer wg.Done(); dep, errDep = sumTransfers(ctx, key, addr, baseVault, ms) }()
+	go func() { defer wg.Done(); wd, errWd = sumTransfers(ctx, key, baseVault, addr, ms) }()
 	wg.Wait()
 	if errDep != nil || errWd != nil {
 		e := errDep
@@ -141,7 +298,25 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, map[string]string{"error": "não foi possível ler o histórico agora", "detail": e.Error()})
 		return
 	}
-	body, _ := json.Marshal(map[string]string{"deposited": dep.String(), "withdrawn": wd.String()})
+	out := map[string]string{"deposited": dep.total.String(), "withdrawn": wd.total.String()}
+	if dep.monthOK && wd.monthOK {
+		start := new(big.Int)
+		ok := true
+		if dep.before || wd.before { // já tinha dinheiro antes do mês: lê o saldo do início do mês
+			v, err := startAssets(ctx, key, addr, ms)
+			if err != nil {
+				ok = false // sem o saldo inicial não dá para calcular o mês; o resto segue valendo
+			} else {
+				start = v
+			}
+		}
+		if ok {
+			out["monthDeposited"] = dep.month.String()
+			out["monthWithdrawn"] = wd.month.String()
+			out["monthStartAssets"] = start.String()
+		}
+	}
+	body, _ := json.Marshal(out)
 	cachePut(ck, body, earningsTTL)
 	writeRaw(w, 200, body)
 }
