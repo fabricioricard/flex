@@ -284,7 +284,16 @@ const api = {
     const from = await address();
     if (!from) throw new Error('Carteira não encontrada. Entre de novo.');
     const p = await api.portfolio(from);
-    return runDeposit({ sendTx: (to, d, m) => sendTx(from, to, d, m), confirmTx, usdc: USDC, vault: VAULT.address, from, amount, p, onStep });
+    // Proteção de cotas (equivale a um minShares): se as cotas que o depósito renderia valem menos de 99,5% do valor, não envia.
+    const precheck = async (v) => {
+      let back;
+      try {
+        const sh = await client.readContract({ address: VAULT.address, abi: VAULT_ABI, functionName: 'convertToShares', args: [v] });
+        back = await client.readContract({ address: VAULT.address, abi: VAULT_ABI, functionName: 'convertToAssets', args: [sh] });
+      } catch { return; } // sem leitura, segue (melhor esforço)
+      if (back * 1000n < v * 995n) throw new Error('O cofre está com preço de cotas fora do normal agora. Por segurança, o depósito foi cancelado e nada foi movido. Tente mais tarde.');
+    };
+    return runDeposit({ sendTx: (to, d, m) => sendTx(from, to, d, m), confirmTx, usdc: USDC, vault: VAULT.address, from, amount, p, onStep, precheck });
   },
 
   /** Resgatar do cofre para a carteira. all=true devolve tudo (redeem das cotas). */

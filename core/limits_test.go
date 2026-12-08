@@ -70,3 +70,15 @@ func TestAPICache(t *testing.T) {
 	}
 	resetAPIState()
 }
+
+func TestNotifyCap(t *testing.T) {
+	old := notifyMax
+	notifyMax = 2
+	notifyState.Lock()
+	notifyState.hits = nil
+	notifyState.Unlock()
+	defer func() { notifyMax = old }()
+	if !notifyAllow() || !notifyAllow() || notifyAllow() {
+		t.Fatal("o teto de avisos deveria barrar o 3º")
+	}
+}

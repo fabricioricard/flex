@@ -228,7 +228,9 @@ func (a *App) HandleSupport(w http.ResponseWriter, r *http.Request) {
 			errJSON(w, 502, "não foi possível enviar agora, tente de novo")
 			return
 		}
-		a.notifyTeam(r.Context(), c.Email, text)
+		if notifyAllow() {
+			a.notifyTeam(r.Context(), c.Email, text)
+		}
 		writeJSON(w, 200, map[string]any{"message": m})
 	default:
 		w.Header().Set("Allow", "GET, POST")

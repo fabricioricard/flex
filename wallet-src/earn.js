@@ -12,6 +12,7 @@ export const ERC20 = [
 export const VAULT_ABI = [
   { type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{ name: 'a', type: 'address' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'convertToAssets', stateMutability: 'view', inputs: [{ name: 'shares', type: 'uint256' }], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'convertToShares', stateMutability: 'view', inputs: [{ name: 'assets', type: 'uint256' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'maxWithdraw', stateMutability: 'view', inputs: [{ name: 'owner', type: 'address' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'maxRedeem', stateMutability: 'view', inputs: [{ name: 'owner', type: 'address' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'maxDeposit', stateMutability: 'view', inputs: [{ name: 'receiver', type: 'address' }], outputs: [{ type: 'uint256' }] },
@@ -65,10 +66,11 @@ export function validateWithdraw(amount, all, p) {
  * Depositar no cofre. Se o cofre ainda não tem autorização suficiente, autoriza o valor EXATO
  * (não ilimitado), espera confirmar e só então deposita. Se a autorização falhar, nada é depositado.
  */
-export async function runDeposit({ sendTx, confirmTx, usdc, vault, from, amount, p, onStep = () => {} }) {
+export async function runDeposit({ sendTx, confirmTx, usdc, vault, from, amount, p, onStep = () => {}, precheck }) {
   const bad = validateDeposit(amount, p);
   if (bad) throw new Error(bad);
   const v = parseAmount(amount);
+  if (precheck) await precheck(v); // proteção contra cotas fora do preço; lança erro para barrar
   const needApprove = p.allowanceUnits < v;
   const total = needApprove ? 2 : 1;
   if (needApprove) {

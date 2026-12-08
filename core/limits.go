@@ -121,3 +121,34 @@ func writeRaw(w http.ResponseWriter, code int, body []byte) {
 	w.WriteHeader(code)
 	_, _ = w.Write(body)
 }
+
+// Teto global de avisos ao Telegram: várias contas não conseguem inundar o canal da equipe.
+// As mensagens continuam salvas e aparecem no painel (/admin.html); só o aviso é contido.
+var (
+	notifyMax    = 20
+	notifyWindow = 10 * time.Minute
+)
+
+var notifyState = struct {
+	sync.Mutex
+	hits []time.Time
+}{}
+
+func notifyAllow() bool {
+	notifyState.Lock()
+	defer notifyState.Unlock()
+	now := time.Now()
+	cut := now.Add(-notifyWindow)
+	kept := notifyState.hits[:0]
+	for _, t := range notifyState.hits {
+		if t.After(cut) {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) >= notifyMax {
+		notifyState.hits = kept
+		return false
+	}
+	notifyState.hits = append(kept, now)
+	return true
+}
