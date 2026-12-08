@@ -33,14 +33,17 @@ var (
 
 // GET /api/activity?address=0x...
 func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		errJSON(w, 405, "método não permitido")
+	if !a.guardAPI(w, r) {
 		return
 	}
 	addr := r.URL.Query().Get("address")
 	if !evmAddr.MatchString(addr) {
 		errJSON(w, 400, "endereço inválido")
+		return
+	}
+	ck := "activity:" + strings.ToLower(addr)
+	if b, ok := cacheGet(ck); ok {
+		writeRaw(w, 200, b)
 		return
 	}
 	detail := ""
@@ -60,10 +63,8 @@ func (a *App) HandleActivity(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, map[string]string{"error": "explorador indisponível", "detail": detail})
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(200)
-	_, _ = w.Write(body)
+	cachePut(ck, body, activityTTL)
+	writeRaw(w, 200, body)
 }
 
 func blockscoutActivity(parent context.Context, addr string) ([]byte, error) {

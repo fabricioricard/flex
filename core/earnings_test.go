@@ -12,6 +12,7 @@ import (
 const testAddr = "0x1cccABf5818718d90bf31ad5A60F677971c96614"
 
 func TestHandleEarnings(t *testing.T) {
+	a, rq := authedApp(t)
 	calls := map[string]int{}
 	alc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v2/KEY123" {
@@ -56,7 +57,7 @@ func TestHandleEarnings(t *testing.T) {
 	t.Setenv("ALCHEMY_API_KEY", "KEY123")
 
 	rec := httptest.NewRecorder()
-	(&App{}).HandleEarnings(rec, httptest.NewRequest("GET", "/api/earnings?address="+testAddr, nil))
+	a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+testAddr))
 	if rec.Code != 200 {
 		t.Fatalf("esperava 200, veio %d %s", rec.Code, rec.Body.String())
 	}
@@ -71,22 +72,22 @@ func TestHandleEarnings(t *testing.T) {
 }
 
 func TestHandleEarningsErrors(t *testing.T) {
-	a := &App{}
+	a, rq := authedApp(t)
 	for _, bad := range []string{"", "0x123", "../../x"} {
 		rec := httptest.NewRecorder()
-		a.HandleEarnings(rec, httptest.NewRequest("GET", "/api/earnings?address="+bad, nil))
+		a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+bad))
 		if rec.Code != 400 {
 			t.Errorf("endereço %q deveria dar 400, deu %d", bad, rec.Code)
 		}
 	}
 	rec := httptest.NewRecorder()
-	a.HandleEarnings(rec, httptest.NewRequest("POST", "/api/earnings", nil))
+	a.HandleEarnings(rec, rq("POST", "/api/earnings"))
 	if rec.Code != 405 {
 		t.Errorf("POST deveria dar 405, deu %d", rec.Code)
 	}
 	t.Setenv("ALCHEMY_API_KEY", "")
 	rec = httptest.NewRecorder()
-	a.HandleEarnings(rec, httptest.NewRequest("GET", "/api/earnings?address="+testAddr, nil))
+	a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+testAddr))
 	if rec.Code != 503 {
 		t.Errorf("sem chave deveria dar 503, deu %d", rec.Code)
 	}
@@ -102,7 +103,7 @@ func TestHandleEarningsErrors(t *testing.T) {
 	defer func() { alchemyBase = old }()
 	t.Setenv("ALCHEMY_API_KEY", "SECRETKEY")
 	rec = httptest.NewRecorder()
-	a.HandleEarnings(rec, httptest.NewRequest("GET", "/api/earnings?address="+testAddr, nil))
+	a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+testAddr))
 	if rec.Code != 502 || strings.Contains(rec.Body.String(), "SECRETKEY") {
 		t.Fatalf("esperava 502 sem vazar a chave: %d %s", rec.Code, rec.Body.String())
 	}

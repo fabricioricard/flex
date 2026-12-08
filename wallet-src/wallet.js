@@ -159,6 +159,16 @@ async function getJSON(url, ms = 7000) {
   return r.json();
 }
 
+/** Como getJSON, mas com o login do Flex (as rotas /api/activity e /api/earnings exigem). */
+async function getAuthJSON(url, ms = 7000) {
+  let token = '';
+  try { token = (await window.getToken?.()) || ''; } catch {}
+  if (!token) throw new Error('Sem login.');
+  const r = await fetch(url, { headers: { accept: 'application/json', authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
 const api = {
   chain: { name: net.label, id: net.chain.id, explorer: net.explorer },
   usdc: USDC,
@@ -324,7 +334,7 @@ const api = {
     const ctx = { me: addr, vault: VAULT.address, usdc: USDC };
     const url = `https://base.blockscout.com/api/v2/addresses/${addr}/token-transfers?type=ERC-20`;
     // 1) Pelo servidor do Flex (não depende de o navegador alcançar a Blockscout).
-    try { return parseActivity(await getJSON(`/api/activity?address=${addr}`, 10000), ctx); } catch {}
+    try { return parseActivity(await getAuthJSON(`/api/activity?address=${addr}`, 10000), ctx); } catch {}
     // 2) Direto da Blockscout.
     try { return parseActivity(await getJSON(url, 9000), ctx); } catch {}
     // 3) Último recurso: lê direto da rede Base (só as últimas horas).
@@ -333,7 +343,7 @@ const api = {
 
   /** Total já depositado e já resgatado do cofre (USDC, 6 casas), pelo servidor do Flex. Lança erro se falhar. */
   async earnings(addr) {
-    const j = await getJSON(`/api/earnings?address=${addr}`, 12000);
+    const j = await getAuthJSON(`/api/earnings?address=${addr}`, 12000);
     if (!/^\d+$/.test(String(j?.deposited ?? '')) || !/^\d+$/.test(String(j?.withdrawn ?? ''))) throw new Error('Resposta inválida.');
     return { deposited: BigInt(j.deposited), withdrawn: BigInt(j.withdrawn) };
   },

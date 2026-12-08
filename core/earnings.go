@@ -103,14 +103,17 @@ func sumTransfers(ctx context.Context, key, from, to string) (*big.Int, error) {
 
 // GET /api/earnings?address=0x... → {"deposited":"<unidades>","withdrawn":"<unidades>"} (USDC, 6 casas)
 func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		errJSON(w, 405, "método não permitido")
+	if !a.guardAPI(w, r) {
 		return
 	}
 	addr := r.URL.Query().Get("address")
 	if !evmAddr.MatchString(addr) {
 		errJSON(w, 400, "endereço inválido")
+		return
+	}
+	ck := "earnings:" + strings.ToLower(addr)
+	if b, ok := cacheGet(ck); ok {
+		writeRaw(w, 200, b)
 		return
 	}
 	key := strings.TrimSpace(os.Getenv("ALCHEMY_API_KEY"))
@@ -138,5 +141,7 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, map[string]string{"error": "não foi possível ler o histórico agora", "detail": e.Error()})
 		return
 	}
-	writeJSON(w, 200, map[string]string{"deposited": dep.String(), "withdrawn": wd.String()})
+	body, _ := json.Marshal(map[string]string{"deposited": dep.String(), "withdrawn": wd.String()})
+	cachePut(ck, body, earningsTTL)
+	writeRaw(w, 200, body)
 }

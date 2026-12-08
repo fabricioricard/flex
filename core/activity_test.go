@@ -8,6 +8,7 @@ import (
 )
 
 func TestHandleActivity(t *testing.T) {
+	a, rq := authedApp(t)
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/api/v2/addresses/0x1111111111111111111111111111111111111111/token-transfers") {
 			t.Errorf("caminho inesperado: %s", r.URL.Path)
@@ -18,28 +19,28 @@ func TestHandleActivity(t *testing.T) {
 	old := activityBase
 	activityBase = up.URL
 	defer func() { activityBase = old }()
-	a := &App{}
 
 	rec := httptest.NewRecorder()
-	a.HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	a.HandleActivity(rec, rq("GET", "/api/activity?address=0x1111111111111111111111111111111111111111"))
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "items") {
 		t.Fatalf("esperava 200 com items, veio %d %s", rec.Code, rec.Body.String())
 	}
 	for _, bad := range []string{"", "0x123", "../../x", "0x111111111111111111111111111111111111111g"} {
 		rec = httptest.NewRecorder()
-		a.HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address="+bad, nil))
+		a.HandleActivity(rec, rq("GET", "/api/activity?address="+bad))
 		if rec.Code != 400 {
 			t.Errorf("endereço %q deveria dar 400, deu %d", bad, rec.Code)
 		}
 	}
 	rec = httptest.NewRecorder()
-	a.HandleActivity(rec, httptest.NewRequest("POST", "/api/activity", nil))
+	a.HandleActivity(rec, rq("POST", "/api/activity"))
 	if rec.Code != 405 {
 		t.Errorf("POST deveria dar 405, deu %d", rec.Code)
 	}
 }
 
 func TestHandleActivityAlchemyFallback(t *testing.T) {
+	a, rq := authedApp(t)
 	blk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
 	defer blk.Close()
 	h := "0x" + strings.Repeat("a", 64)
@@ -56,20 +57,21 @@ func TestHandleActivityAlchemyFallback(t *testing.T) {
 	t.Setenv("ALCHEMY_API_KEY", "KEY123")
 
 	rec := httptest.NewRecorder()
-	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	a.HandleActivity(rec, rq("GET", "/api/activity?address=0x1111111111111111111111111111111111111111"))
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"value":"1000000"`) || strings.Count(rec.Body.String(), "transaction_hash") != 1 {
 		t.Fatalf("fallback Alchemy falhou: %d %s", rec.Code, rec.Body.String())
 	}
 
 	t.Setenv("ALCHEMY_API_KEY", "")
 	rec = httptest.NewRecorder()
-	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	a.HandleActivity(rec, rq("GET", "/api/activity?address=0x1111111111111111111111111111111111111111"))
 	if rec.Code != 502 {
 		t.Fatalf("sem chave e com Blockscout fora deveria dar 502, deu %d", rec.Code)
 	}
 }
 
 func TestActivityDetailNeverLeaksKey(t *testing.T) {
+	a, rq := authedApp(t)
 	blk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
 	defer blk.Close()
 	alc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -82,14 +84,14 @@ func TestActivityDetailNeverLeaksKey(t *testing.T) {
 	defer func() { activityBase, alchemyBase = ob, oa }()
 	t.Setenv("ALCHEMY_API_KEY", "SECRETKEY")
 	rec := httptest.NewRecorder()
-	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	a.HandleActivity(rec, rq("GET", "/api/activity?address=0x1111111111111111111111111111111111111111"))
 	b := rec.Body.String()
 	if rec.Code != 502 || strings.Contains(b, "SECRETKEY") || !strings.Contains(b, "HTTP 503") || !strings.Contains(b, "HTTP 401") {
 		t.Fatalf("detalhe inesperado: %d %s", rec.Code, b)
 	}
 	t.Setenv("ALCHEMY_API_KEY", "")
 	rec = httptest.NewRecorder()
-	(&App{}).HandleActivity(rec, httptest.NewRequest("GET", "/api/activity?address=0x1111111111111111111111111111111111111111", nil))
+	a.HandleActivity(rec, rq("GET", "/api/activity?address=0x1111111111111111111111111111111111111111"))
 	if !strings.Contains(rec.Body.String(), "não configurada") {
 		t.Fatalf("deveria avisar chave ausente: %s", rec.Body.String())
 	}
