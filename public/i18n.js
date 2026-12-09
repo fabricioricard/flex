@@ -104,6 +104,8 @@
     'O cofre está com preço de cotas fora do normal agora. Por segurança, o depósito foi cancelado e nada foi movido. Tente mais tarde.': 'The vault share price looks abnormal right now. For safety the deposit was cancelled and nothing was moved. Try again later.',
     'USDC para outro endereço na Base': 'USDC to another address on Base',
     'Quanto já rendeu no mês': 'Earned this month',
+    'Política de privacidade': 'Privacy policy',
+    'Ao entrar ou criar a conta, você confirma que leu a': 'By signing in or creating an account, you confirm that you have read the',
     'A rede ainda estava processando a operação anterior. Aguarde alguns segundos e tente de novo. Nada foi perdido.': 'The network was still processing the previous operation. Wait a few seconds and try again. Nothing was lost.',
     'A carteira não respondeu agora. Aguarde um instante e toque em Enviar código de novo.': 'The wallet did not respond. Wait a moment and tap Send code again.',
     'Sem conexão ou bloqueio do navegador. Verifique a internet e tente de novo.': 'No connection, or blocked by the browser. Check your internet and try again.',
