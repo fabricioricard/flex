@@ -72,15 +72,18 @@ function renderAll(){
       else t='+'+fmt(v)+' USDC'+(rate?' ≈ '+brl(v*rate):'');
     }
     row.classList.toggle('hide',!show); g.textContent=t }
-  { const g=$('sMonth'), row=$('monthRow'); let t='—', show=true;
+  { const g=$('sMonth'), row=$('monthRow'); let t='—', show=true, md='';
     if(has&&earn&&earn.shares===P.sharesUnits){
       if(earn.deposited===0n&&P.assetsUnits===0n) show=false;
       else if(earn.month){
         const m=earn.month, gain=P.assetsUnits+m.withdrawn-m.deposited-m.startAssets, gp=gain>0n?gain:0n, v=Number(gp)/1e6;
         t='+'+fmt(v)+' USDC'+(rate?' ≈ '+brl(v*rate):'');
+        const u=x=>fmt(Number(x)/1e6);
+        md=L('Início do mês: ','Start of month: ')+u(m.startAssets)+L(' · Depositado no mês: ',' · Deposited this month: ')+u(m.deposited)+L(' · Resgatado: ',' · Withdrawn: ')+u(m.withdrawn)+L(' · Agora: ',' · Now: ')+u(P.assetsUnits);
       } else show=false;
     }
-    row.classList.toggle('hide',!show); g.textContent=t }
+    row.classList.toggle('hide',!show); g.textContent=t;
+    const d=$('mDetail'); d.textContent=md; d.classList.toggle('hide',!md) }
   { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(ethUsdV?' ≈ US$ '+(Number(P.eth)*ethUsdV).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2}):'')+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
   const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
   $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;
