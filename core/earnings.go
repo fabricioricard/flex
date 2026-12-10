@@ -199,7 +199,8 @@ func blockTime(ctx context.Context, key string, num *big.Int) (int64, error) {
 	return ts.Int64(), nil
 }
 
-// blockAt acha um bloco da Base perto de "when" (blocos de ~2 s; duas correções bastam).
+// blockAt acha um bloco da Base perto de "when". O ritmo dos blocos varia (e já mudou na Base),
+// então em vez de supor 2 s por bloco usa o método da secante com os próprios horários dos blocos.
 func blockAt(ctx context.Context, key string, when time.Time) (*big.Int, error) {
 	raw, err := rpcCall(ctx, key, "eth_blockNumber", nil)
 	if err != nil {
@@ -209,25 +210,53 @@ func blockAt(ctx context.Context, key string, when time.Time) (*big.Int, error) 
 	if err != nil {
 		return nil, err
 	}
-	tsNow, err := blockTime(ctx, key, nil)
+	if !latest.IsInt64() || latest.Int64() < 1000 {
+		return nil, errors.New("bloco inválido")
+	}
+	n0 := float64(latest.Int64())
+	t0, err := blockTime(ctx, key, nil)
 	if err != nil {
 		return nil, err
 	}
-	b := new(big.Int).Sub(latest, big.NewInt((tsNow-when.Unix())/2))
-	for i := 0; i < 2; i++ {
-		if b.Sign() <= 0 || b.Cmp(latest) > 0 {
-			return nil, errors.New("bloco fora do intervalo")
+	target := float64(when.Unix())
+	if float64(t0) <= target {
+		return latest, nil
+	}
+	n1 := n0 - 200000
+	if n1 < 1 {
+		n1 = 1
+	}
+	t1i, err := blockTime(ctx, key, big.NewInt(int64(n1)))
+	if err != nil {
+		return nil, err
+	}
+	t1 := float64(t1i)
+	for i := 0; i < 10; i++ {
+		if t1 == float64(t0) { // sem diferença de horário entre os dois pontos
+			return nil, errors.New("não foi possível localizar o bloco")
 		}
-		ts, err := blockTime(ctx, key, b)
+		n2 := n1 + (target-t1)*(n1-n0)/(t1-float64(t0))
+		if n2 < 1 {
+			n2 = 1
+		}
+		if n2 > n0 {
+			n2 = n0
+		}
+		n2 = float64(int64(n2))
+		t2i, err := blockTime(ctx, key, big.NewInt(int64(n2)))
 		if err != nil {
 			return nil, err
 		}
-		b.Add(b, big.NewInt((when.Unix()-ts)/2))
+		t2 := float64(t2i)
+		if t2-target <= 60 && target-t2 <= 60 {
+			return big.NewInt(int64(n2)), nil
+		}
+		if n2 == n1 {
+			break
+		}
+		n0, t0, n1, t1 = n1, int64(t1), n2, t2
 	}
-	if b.Sign() <= 0 || b.Cmp(latest) > 0 {
-		return nil, errors.New("bloco fora do intervalo")
-	}
-	return b, nil
+	return nil, errors.New("não foi possível localizar o bloco do início do mês")
 }
 
 func callAt(ctx context.Context, key, to, data string, block *big.Int) (*big.Int, error) {

@@ -19,7 +19,7 @@ func TestHandleEarnings(t *testing.T) {
 	oldNow := nowFn
 	nowFn = func() time.Time { return now }
 	defer func() { nowFn = oldNow }()
-	const latest = 1_000_000 // bloco atual; blocos de 2 s, lineares
+	const latest = 10_000_000 // bloco atual; 4 blocos por segundo (ritmo diferente de 2 s de propósito)
 
 	calls := map[string]int{}
 	alc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -34,18 +34,22 @@ func TestHandleEarnings(t *testing.T) {
 		_ = json.Unmarshal(b, &req)
 		switch req.Method {
 		case "eth_blockNumber":
-			_, _ = w.Write([]byte(`{"result":"0xf4240"}`))
+			_, _ = w.Write([]byte(`{"result":"0x989680"}`))
 			return
 		case "eth_getBlockByNumber":
 			n := int64(latest)
 			if tag := req.Params[0].(string); tag != "latest" {
 				n, _ = strconv.ParseInt(strings.TrimPrefix(tag, "0x"), 16, 64)
 			}
-			ts := now.Unix() - (latest-n)*2
+			ts := now.Unix() - (latest-n)/4
 			_, _ = w.Write([]byte(fmt.Sprintf(`{"result":{"number":"0x%x","timestamp":"0x%x"}}`, n, ts)))
 			return
 		case "eth_call":
 			calls["call"]++
+			blk, _ := strconv.ParseInt(strings.TrimPrefix(req.Params[1].(string), "0x"), 16, 64)
+			if got, want := now.Unix()-(latest-blk)/4, monthStartBR(now).Unix(); got < want-60 || got > want+60 {
+				t.Errorf("eth_call no bloco errado: horário %d, esperado perto de %d", got, want)
+			}
 			data := req.Params[0].(map[string]any)["data"].(string)
 			if strings.HasPrefix(data, "0x70a08231") { // balanceOf → 64 USDC em cotas
 				_, _ = w.Write([]byte(`{"result":"0x3d09000"}`))
