@@ -61,11 +61,11 @@ func (f *FirestoreSupport) GetConsent(ctx context.Context, uid string) (Consent,
 		return Consent{}, err
 	}
 	at, _ := time.Parse(time.RFC3339Nano, d.Fields["acceptedAt"].TimestampValue)
-	return Consent{Version: d.Fields["version"].StringValue, AcceptedAt: at, Email: d.Fields["email"].StringValue}, nil
+	return Consent{Version: d.Fields["version"].StringValue, AcceptedAt: at, Email: f.open(uid, "consentEmail", d.Fields["email"].StringValue)}, nil
 }
 
 func (f *FirestoreSupport) SaveConsent(ctx context.Context, uid string, c Consent) error {
-	fields := map[string]any{"version": sv(c.Version), "acceptedAt": tv(c.AcceptedAt), "email": sv(c.Email)}
+	fields := map[string]any{"version": sv(c.Version), "acceptedAt": tv(c.AcceptedAt), "email": sv(f.seal(uid, "consentEmail", c.Email))}
 	if _, err := f.do(ctx, http.MethodPost, "/consents/"+url.PathEscape(uid)+"/history", nil, map[string]any{"fields": fields}); err != nil {
 		return err
 	}

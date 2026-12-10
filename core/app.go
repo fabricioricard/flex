@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -32,7 +33,12 @@ func New() *App {
 	// Suporte: Firestore na Vercel (chave de serviço); em memória só no desenvolvimento local.
 	if raw := os.Getenv("FIREBASE_SERVICE_ACCOUNT"); raw != "" {
 		if fs, err := NewFirestoreSupport(raw); err == nil {
-			a.support = fs
+			ci, cerr := CipherFromEnv()
+			if cerr != nil { // chave errada: melhor desligar o suporte do que gravar sem proteção
+				log.Printf("suporte desligado: %v", cerr)
+			} else {
+				a.support = fs.WithCipher(ci)
+			}
 		}
 	} else if os.Getenv("VERCEL") == "" {
 		a.support = NewMemSupport()

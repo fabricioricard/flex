@@ -253,7 +253,7 @@ func TestReadReceiptAndNotify(t *testing.T) {
 	adm := idp.token(t, withEmail("u-adm", "equipe@flex.app", true))
 
 	do(app.HandleSupport, "POST", `{"text":"preciso de ajuda"}`, ana, "")
-	if len(got) != 1 || !strings.Contains(got[0], "/botT0K/sendMessage|42|") || !strings.Contains(got[0], "ana@x.com") || !strings.Contains(got[0], "preciso de ajuda") {
+	if len(got) != 1 || !strings.Contains(got[0], "/botT0K/sendMessage|42|") || strings.Contains(got[0], "ana@x.com") || strings.Contains(got[0], "preciso de ajuda") || !strings.Contains(got[0], "/admin.html") {
 		t.Fatalf("telegram: %v", got)
 	}
 	read := func() time.Time {

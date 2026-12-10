@@ -26,6 +26,7 @@ import (
 type FirestoreSupport struct {
 	email, tokenURI, base string
 	key                   *rsa.PrivateKey
+	ci                    *Cipher // nil = sem criptografia de campos
 	hc                    *http.Client
 
 	mu     sync.Mutex
@@ -77,6 +78,12 @@ func NewFirestoreSupport(raw string) (*FirestoreSupport, error) {
 		hc:       &http.Client{Timeout: 10 * time.Second},
 	}, nil
 }
+
+// WithCipher liga a criptografia dos dados pessoais gravados (mensagens, e-mail, endereço).
+func (f *FirestoreSupport) WithCipher(c *Cipher) *FirestoreSupport { f.ci = c; return f }
+
+func (f *FirestoreSupport) seal(uid, field, v string) string { return f.ci.Seal(v, uid+"|"+field) }
+func (f *FirestoreSupport) open(uid, field, v string) string { return f.ci.Open(v, uid+"|"+field) }
 
 func b64u(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
@@ -164,18 +171,18 @@ func tv(t time.Time) map[string]string {
 
 func (f *FirestoreSupport) AddMessage(ctx context.Context, t Thread, m Msg) error {
 	if _, err := f.do(ctx, http.MethodPost, "/support_threads/"+url.PathEscape(t.UID)+"/messages", nil, map[string]any{
-		"fields": map[string]any{"from": sv(m.From), "text": sv(m.Text), "ts": tv(m.TS)},
+		"fields": map[string]any{"from": sv(m.From), "text": sv(f.seal(t.UID, "text", m.Text)), "ts": tv(m.TS)},
 	}); err != nil {
 		return err
 	}
-	fields := map[string]any{"lastText": sv(t.LastText), "lastFrom": sv(t.LastFrom), "lastAt": tv(t.LastAt)}
+	fields := map[string]any{"lastText": sv(f.seal(t.UID, "lastText", t.LastText)), "lastFrom": sv(t.LastFrom), "lastAt": tv(t.LastAt)}
 	mask := url.Values{"updateMask.fieldPaths": {"lastText", "lastFrom", "lastAt"}}
 	if t.Email != "" {
-		fields["email"] = sv(t.Email)
+		fields["email"] = sv(f.seal(t.UID, "email", t.Email))
 		mask.Add("updateMask.fieldPaths", "email")
 	}
 	if t.Addr != "" {
-		fields["addr"] = sv(t.Addr)
+		fields["addr"] = sv(f.seal(t.UID, "addr", t.Addr))
 		mask.Add("updateMask.fieldPaths", "addr")
 	}
 	_, err := f.do(ctx, http.MethodPatch, "/support_threads/"+url.PathEscape(t.UID), mask, map[string]any{"fields": fields})
@@ -198,7 +205,7 @@ func (f *FirestoreSupport) Messages(ctx context.Context, uid string, limit int) 
 	for i := len(out.Documents) - 1; i >= 0; i-- { // inverte: mais antiga primeiro
 		d := out.Documents[i].Fields
 		ts, _ := time.Parse(time.RFC3339Nano, d["ts"].TimestampValue)
-		ms = append(ms, Msg{From: d["from"].StringValue, Text: d["text"].StringValue, TS: ts})
+		ms = append(ms, Msg{From: d["from"].StringValue, Text: f.open(uid, "text", d["text"].StringValue), TS: ts})
 	}
 	return ms, nil
 }
@@ -221,9 +228,10 @@ func (f *FirestoreSupport) Threads(ctx context.Context, limit int) ([]Thread, er
 	ts := make([]Thread, 0, len(out.Documents))
 	for _, d := range out.Documents {
 		at, _ := time.Parse(time.RFC3339Nano, d.Fields["lastAt"].TimestampValue)
+		uid := d.Name[strings.LastIndex(d.Name, "/")+1:]
 		ts = append(ts, Thread{
-			UID: d.Name[strings.LastIndex(d.Name, "/")+1:], Email: d.Fields["email"].StringValue, Addr: d.Fields["addr"].StringValue,
-			LastText: d.Fields["lastText"].StringValue, LastFrom: d.Fields["lastFrom"].StringValue, LastAt: at,
+			UID: uid, Email: f.open(uid, "email", d.Fields["email"].StringValue), Addr: f.open(uid, "addr", d.Fields["addr"].StringValue),
+			LastText: f.open(uid, "lastText", d.Fields["lastText"].StringValue), LastFrom: d.Fields["lastFrom"].StringValue, LastAt: at,
 		})
 	}
 	return ts, nil
