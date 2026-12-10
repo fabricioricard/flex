@@ -5,7 +5,7 @@
   function set(l, save) {
     root.setAttribute('data-lang', l);
     root.lang = l === 'en' ? 'en' : 'pt-BR';
-    document.title = l === 'en' ? 'Flex · Privacy policy' : 'Flex · Política de privacidade';
+    var d = document.body.dataset; document.title = l === 'en' ? d.titleEn : d.titlePt;
     document.querySelectorAll('#langbar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-set') === l); });
     document.querySelector('.back').textContent = l === 'en' ? '← Back to Flex' : '← Voltar ao Flex';
     if (save) { try { localStorage.setItem(KEY, l); } catch (e) {} }
