@@ -23,6 +23,12 @@ const MSG = {
   'auth/operation-not-allowed': 'Método de login não ativado no Firebase.',
 };
 
+// Versão dos Termos e da Política aceitos. Precisa ser igual a ConsentVersion em core/consent.go.
+const TERMS_VERSION = '2026-12-09';
+const PENDING = 'flexConsentPending';
+const getPending = () => { try { return localStorage.getItem(PENDING) === TERMS_VERSION; } catch (e) { return false; } };
+const setPending = (on) => { try { on ? localStorage.setItem(PENDING, TERMS_VERSION) : localStorage.removeItem(PENDING); } catch (e) {} };
+
 async function main() {
   // O SDK só é baixado quando o Firebase está configurado.
   const { initializeApp } = await import(SDK + 'firebase-app.js');
@@ -51,10 +57,37 @@ async function main() {
     busy(false);
   };
   const creds = () => [$('aEmail').value.trim(), $('aPass').value];
+  const needTerms = () => {
+    if ($('aTerms').checked) return false;
+    say('Marque a caixa para aceitar os Termos de uso e a Política de privacidade.', false);
+    return true;
+  };
+  // Pergunta ao servidor se esta conta já aceitou a versão atual. 'ok' | 'need' | 'unknown'.
+  const consentCall = async (method, body) => {
+    const tok = await window.getToken();
+    const r = await fetch('/api/consent', {
+      method, headers: { authorization: 'Bearer ' + tok, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  };
+  const accept = () => consentCall('POST', { version: TERMS_VERSION });
+  const consentState = async () => {
+    try { return (await consentCall('GET')).accepted ? 'ok' : 'need'; } catch (e) { return 'unknown'; }
+  };
 
   $('aIn').onclick = () => run(() => signInWithEmailAndPassword(auth, ...creds()));
-  $('aUp').onclick = () => run(() => createUserWithEmailAndPassword(auth, ...creds()));
-  $('aG').onclick = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()));
+  $('aUp').onclick = () => {
+    if (needTerms()) return;
+    setPending(true); // o aceite é registrado assim que a conta existe (onAuthStateChanged)
+    run(async () => { try { await createUserWithEmailAndPassword(auth, ...creds()); } catch (e) { setPending(false); throw e; } });
+  };
+  $('aG').onclick = () => {
+    if (needTerms()) return;
+    setPending(true);
+    run(async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { setPending(false); throw e; } });
+  };
   $('aReset').onclick = () => run(async () => {
     const [email] = creds();
     if (!email) { say('Digite seu e-mail acima para receber o link.', false); return; }
@@ -63,9 +96,24 @@ async function main() {
   });
   $('out').onclick = () => signOut(auth);
 
-  onAuthStateChanged(auth, (u) => {
-    if (u) window.startApp(u.email || '');
-    else window.showAuth();
+  $('cAccept').onclick = async () => {
+    const m = $('cMsg'), b = $('cAccept');
+    m.textContent = ''; b.disabled = true;
+    try { await accept(); setPending(false); window.startApp(auth.currentUser ? auth.currentUser.email || '' : ''); }
+    catch (e) { m.className = 'msg err'; m.textContent = 'Não foi possível registrar o aceite agora. Tente de novo.'; }
+    b.disabled = false;
+  };
+  $('cOut').onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, async (u) => {
+    if (!u) { setPending(false); window.showAuth(); return; }
+    const email = u.email || '';
+    if (getPending()) { // acabou de marcar a caixa ao criar a conta ou entrar com o Google
+      try { await accept(); setPending(false); window.startApp(email); return; } catch (e) { /* cai na checagem abaixo */ }
+    }
+    const st = await consentState();
+    if (st === 'need') window.showConsent(); // conta antiga ou texto novo: pede o aceite
+    else window.startApp(email); // 'ok', ou servidor sem resposta (não trava o acesso à carteira)
   });
 }
 

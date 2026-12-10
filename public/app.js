@@ -513,5 +513,11 @@ window.showAuth=function(){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-auth'));
   window.scrollTo(0,0);
 };
+window.showConsent=function(){
+  signedIn=false; decided=true; gate='load';
+  $('nav').classList.add('hide'); $('helpBtn').classList.add('hide'); $('inst').classList.add('hide'); $('off').classList.add('hide');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-consent'));
+  $('cMsg').textContent=''; window.scrollTo(0,0);
+};
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && signedIn) refreshAll() });
 setTimeout(()=>{ if(!decided){ $('off').textContent='Não foi possível carregar o login. Verifique a conexão e recarregue.'; $('off').classList.remove('hide') } },6000);

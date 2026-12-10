@@ -35,6 +35,9 @@ body{min-height:100dvh}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .hide{display:none!important}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px;color:var(--mut);cursor:pointer}
+.chk input{width:22px;min-height:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--teal)}
+.chk a{color:var(--teal)}
 
 .app{max-width:480px;margin:0 auto;padding:calc(14px + var(--top)) 16px calc(112px + var(--bot))}
 
@@ -263,11 +266,23 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <button class="btn" id="aIn" type="button">Entrar</button>
         <button class="btn sec" id="aUp" type="button">Criar conta</button>
       </div>
-      <div class="note" style="text-align:center;margin:12px 0 0">Ao entrar ou criar a conta, você confirma que leu os <a href="/termos.html">Termos de uso</a> e a <a href="/privacidade.html">Política de privacidade</a>.</div>
+      <label class="chk" for="aTerms"><input type="checkbox" id="aTerms"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>
+      <div class="note" style="margin:6px 0 0">Para criar conta ou entrar com o Google, marque a caixa. Quem já tem conta com e-mail e senha pode entrar direto.</div>
       <div class="sep">ou</div>
       <button class="btn light" id="aG" type="button">Continuar com Google</button>
       <button class="link" id="aReset" type="button" style="margin-top:12px">Esqueci minha senha</button>
       <div class="msg" id="aMsg" role="status"></div>
+    </div>
+  </section>
+
+  <!-- ACEITE DOS TERMOS (contas que ainda não aceitaram a versão atual) -->
+  <section id="v-consent" class="view">
+    <div class="card">
+      <h2>Termos e privacidade</h2>
+      <div class="lbl" style="margin:10px 0 14px">Para continuar, leia e aceite os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> do Flex.</div>
+      <button class="btn" id="cAccept" type="button">Li e aceito</button>
+      <button class="link" id="cOut" type="button" style="margin-top:10px">Sair</button>
+      <div class="msg" id="cMsg" role="status"></div>
     </div>
   </section>
 

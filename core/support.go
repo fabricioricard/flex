@@ -54,10 +54,11 @@ type SupportStore interface {
 // ---- armazenamento em memória (testes e desenvolvimento local) ----
 
 type MemSupport struct {
-	mu      sync.Mutex
-	msgs    map[string][]Msg
-	threads map[string]Thread
-	read    map[string]time.Time
+	mu       sync.Mutex
+	msgs     map[string][]Msg
+	threads  map[string]Thread
+	read     map[string]time.Time
+	consents map[string]Consent
 }
 
 func NewMemSupport() *MemSupport {
