@@ -38,6 +38,9 @@ button,input{font:inherit;color:inherit}
 .chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px;color:var(--mut);cursor:pointer}
 .chk input{width:22px;min-height:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--teal)}
 .chk a{color:var(--teal)}
+ul.plain{margin:0;padding-left:20px;font-size:14px;color:var(--mut)}
+ul.plain li{margin:4px 0}
+.btn.danger-btn{background:var(--pink);color:#fff;margin-top:4px}
 
 .app{max-width:480px;margin:0 auto;padding:calc(14px + var(--top)) 16px calc(112px + var(--bot))}
 
@@ -466,6 +469,39 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
       </div>
 
       <button class="link danger" id="wOut" type="button">Desconectar carteira deste aparelho</button>
+      <button class="link danger" data-go="conta" type="button" style="display:block">Excluir conta e dados</button>
+    </div>
+  </section>
+
+  <!-- EXCLUIR CONTA -->
+  <section id="v-conta" class="view">
+    <div class="card">
+      <h2>Excluir conta e dados</h2>
+      <div class="lbl" style="margin:10px 0 4px">Ao excluir, apagamos do Flex:</div>
+      <ul class="plain">
+        <li>o seu login (e-mail e senha, ou conta Google);</li>
+        <li>as suas conversas com o suporte;</li>
+        <li>o registro do seu aceite dos Termos.</li>
+      </ul>
+      <div class="lbl" style="margin:12px 0 4px">O que não é apagado:</div>
+      <ul class="plain">
+        <li>O seu dinheiro e o histórico na blockchain. São públicos e permanentes, e a carteira continua existindo na rede.</li>
+        <li>Os dados que a Coinbase guarda da carteira. Para isso, fale com a Coinbase.</li>
+        <li>Registros técnicos de acesso da hospedagem, que expiram por conta própria.</li>
+      </ul>
+      <div class="warn hide" id="cFunds" role="alert">Você ainda tem dinheiro na carteira. Antes de excluir, resgate e envie o saldo para outra carteira sua, ou exporte e guarde a sua chave. Sem isso, você pode perder o acesso ao dinheiro.</div>
+      <label class="chk" for="cOk"><input type="checkbox" id="cOk"><span>Entendo que isso não pode ser desfeito.</span></label>
+      <div class="field" style="margin-top:14px">
+        <label class="lbl" for="cType">Digite EXCLUIR para confirmar</label>
+        <input id="cType" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EXCLUIR">
+      </div>
+      <div class="field hide" id="cPassField">
+        <label class="lbl" for="cPass">Sua senha</label>
+        <input id="cPass" type="password" autocomplete="current-password" placeholder="Sua senha">
+      </div>
+      <button class="btn danger-btn" id="cDelete" type="button">Excluir minha conta e meus dados</button>
+      <button class="link" data-go="carteira" type="button" style="margin-top:8px">Cancelar</button>
+      <div class="msg" id="cDelMsg" role="status"></div>
     </div>
   </section>
 

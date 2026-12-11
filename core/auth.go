@@ -118,6 +118,7 @@ type Claims struct {
 	UID           string
 	Email         string
 	EmailVerified bool
+	AuthTime      int64 // instante do último login (segundos); usado para exigir login recente
 }
 
 // Verify confere assinatura e claims do token e devolve o uid do usuário.
@@ -186,5 +187,5 @@ func (v *Verifier) VerifyClaims(token string) (Claims, error) {
 	case c.Iat > now+skew || c.AuthTime > now+skew:
 		return Claims{}, errors.New("token do futuro")
 	}
-	return Claims{UID: c.Sub, Email: strings.ToLower(c.Email), EmailVerified: c.Verified}, nil
+	return Claims{UID: c.Sub, Email: strings.ToLower(c.Email), EmailVerified: c.Verified, AuthTime: c.AuthTime}, nil
 }

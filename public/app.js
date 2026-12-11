@@ -14,6 +14,7 @@ function go(tab){
   if(tab!=='suporte') supportClose();
   if(tab==='suporte') supportOpen();
   if(tab==='carteira') initWallet();
+  if(tab==='conta') renderConta();
   if(tab==='depositar') loadDeposit();
   if((tab==='home'||tab==='render') && signedIn) refreshAll();
 }
@@ -512,6 +513,38 @@ window.showAuth=function(){
   $('aPass').value=''; $('off').classList.add('hide');
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-auth'));
   window.scrollTo(0,0);
+};
+function renderConta(){
+  const funds=!!(P&&(P.assetsUnits>0n||P.usdcUnits>0n));
+  $('cFunds').classList.toggle('hide',!funds);
+  $('cPassField').classList.toggle('hide',window.flexProvider!=='password');
+  ['cOk','cType','cPass'].forEach(i=>{const e=$(i); if(e.type==='checkbox') e.checked=false; else e.value=''});
+  $('cDelMsg').textContent=''; $('cDelMsg').className='msg';
+}
+const cErr=e=>{
+  const c=(e&&e.code)||'';
+  if(/wrong-password|invalid-credential|invalid-login/.test(c)) return 'Senha incorreta.';
+  if(/popup-closed|cancelled-popup|popup-blocked/.test(c)) return 'Confirmação cancelada. Tente de novo.';
+  if(/too-many-requests/.test(c)) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+  if(c==='flex/after') return 'Seus dados foram apagados, mas não foi possível encerrar o login agora. Toque em excluir de novo.';
+  return 'Não foi possível excluir agora. Tente de novo.';
+};
+$('cDelete').onclick=async()=>{
+  const m=$('cDelMsg'), b=$('cDelete');
+  const say=(t,ok)=>{m.className='msg '+(ok?'ok':'err'); m.textContent=t};
+  if(!$('cOk').checked){ say('Marque a caixa para confirmar.'); return }
+  if(!/^(excluir|delete)$/i.test($('cType').value.trim())){ say('Digite EXCLUIR para confirmar.'); return }
+  const pw=$('cPass').value;
+  if(window.flexProvider==='password'&&!pw){ say('Digite a sua senha.'); return }
+  b.disabled=true; say('Excluindo…',true);
+  try{
+    await window.deleteAccount(pw);
+    try{ Object.keys(localStorage).filter(k=>/^flex/.test(k)&&k!=='flexLang').forEach(k=>localStorage.removeItem(k)); localStorage.removeItem('instX') }catch(e){}
+    try{ if(W) await W.signOut() }catch(e){}
+    wipeWallet(); showAuth();
+    const am=$('aMsg'); am.className='msg ok'; am.textContent='Conta excluída. Os seus dados foram apagados.';
+  }catch(e){ say(cErr(e)) }
+  b.disabled=false;
 };
 window.showConsent=function(){
   signedIn=false; decided=true; gate='load';

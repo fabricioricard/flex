@@ -29,6 +29,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.HandleActivity(w, r)
 	case "earnings":
 		app.HandleEarnings(w, r)
+	case "account":
+		app.HandleAccount(w, r)
 	case "consent":
 		app.HandleConsent(w, r)
 	case "whoami":

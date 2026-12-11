@@ -35,6 +35,7 @@ async function main() {
   const {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
     signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail,
+    deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider,
   } = await import(SDK + 'firebase-auth.js');
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -105,8 +106,24 @@ async function main() {
   };
   $('cOut').onclick = () => signOut(auth);
 
+  // Exclui a conta: confirma a identidade de novo, apaga os dados no servidor e depois o login.
+  window.deleteAccount = async (password) => {
+    const u = auth.currentUser;
+    if (!u) throw new Error('sem login');
+    if (u.providerData.some((p) => p.providerId === 'password')) {
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
+    } else {
+      await reauthenticateWithPopup(u, new GoogleAuthProvider());
+    }
+    const tok = await u.getIdToken(true); // token novo, com o login recente
+    const r = await fetch('/api/account', { method: 'DELETE', headers: { authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { code: 'flex/server' });
+    try { await deleteUser(u); } catch (e) { throw Object.assign(e, { code: 'flex/after' }); }
+  };
+
   onAuthStateChanged(auth, async (u) => {
     if (!u) { setPending(false); window.showAuth(); return; }
+    window.flexProvider = u.providerData.some((p) => p.providerId === 'password') ? 'password' : 'google';
     const email = u.email || '';
     if (getPending()) { // acabou de marcar a caixa ao criar a conta ou entrar com o Google
       try { await accept(); setPending(false); window.startApp(email); return; } catch (e) { /* cai na checagem abaixo */ }
