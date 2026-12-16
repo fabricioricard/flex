@@ -297,9 +297,11 @@ func (a *App) HandleEarnings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ck := "earnings:" + strings.ToLower(addr)
-	if b, ok := cacheGet(ck); ok {
-		writeRaw(w, 200, b)
-		return
+	if r.URL.Query().Get("fresh") != "1" { // fresh=1: o app sabe que o saldo mudou e quer dados novos
+		if b, ok := cacheGet(ck); ok {
+			writeRaw(w, 200, b)
+			return
+		}
 	}
 	key := strings.TrimSpace(os.Getenv("ALCHEMY_API_KEY"))
 	if key == "" {

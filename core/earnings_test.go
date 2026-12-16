@@ -159,3 +159,20 @@ func TestHandleEarningsErrors(t *testing.T) {
 		t.Fatalf("esperava 502 sem vazar a chave: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// fresh=1 ignora o cache do servidor (o app pede assim quando o saldo mudou).
+func TestEarningsFreshBypassesCache(t *testing.T) {
+	a, rq := authedApp(t)
+	t.Setenv("ALCHEMY_API_KEY", "")
+	cachePut("earnings:"+strings.ToLower(testAddr), []byte(`{"deposited":"0","withdrawn":"0"}`), time.Minute)
+	rec := httptest.NewRecorder()
+	a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+testAddr))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"deposited":"0"`) {
+		t.Fatalf("sem fresh deveria vir do cache: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	a.HandleEarnings(rec, rq("GET", "/api/earnings?address="+testAddr+"&fresh=1"))
+	if rec.Code != 503 { // sem cache e sem chave da Alchemy
+		t.Fatalf("com fresh=1 deveria ignorar o cache: %d", rec.Code)
+	}
+}

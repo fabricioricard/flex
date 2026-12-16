@@ -57,6 +57,23 @@ function renderGate(){
   if(gate==='off'){$('hNoneBtn').classList.add('hide');$('rNeedBtn').classList.add('hide')}
   else{$('hNoneBtn').classList.remove('hide');$('rNeedBtn').classList.remove('hide')}
 }
+// Dados do histórico que não batem com o saldo (ex.: o depósito ainda não apareceu na leitura): não mostra rendimento.
+function earnBad(){
+  if(!P||!earn||earn.shares!==P.sharesUnits||P.assetsUnits===0n) return false;
+  if(earn.deposited===0n) return true;
+  if(earn.month&&earn.month.startAssets+earn.month.deposited===0n) return true;
+  return false;
+}
+let earnTry=0, earnTimer=null;
+function loadEarn(fresh){
+  if(!P||!wAddr) return;
+  const sh=P.sharesUnits;
+  W.earnings(wAddr,fresh).then(x=>{
+    earn={deposited:x.deposited,withdrawn:x.withdrawn,month:x.month,shares:sh}; renderAll();
+    clearTimeout(earnTimer);
+    if(earnBad()){ if(earnTry<4){ earnTry++; earnTimer=setTimeout(()=>loadEarn(true),15000) } } else earnTry=0;
+  }).catch(()=>{});
+}
 function renderAll(){
   renderGate();
   if(gate!=='ok') return;
@@ -67,14 +84,14 @@ function renderAll(){
   $('sEarn').textContent=has?fmt(P.vaultAssets):'—';
   $('sWallet').textContent=has?fmt(P.usdc):'—';
   { const g=$('sGain'), row=$('gainRow'); let t='—', show=true;
-    if(has&&earn&&earn.shares===P.sharesUnits){
+    if(has&&earn&&earn.shares===P.sharesUnits&&!earnBad()){
       const gain=P.assetsUnits+earn.withdrawn-earn.deposited, gp=gain>0n?gain:0n, v=Number(gp)/1e6;
       if(earn.deposited===0n&&P.assetsUnits===0n) show=false;
       else t='+'+fmt(v)+' USDC'+(rate?' ≈ '+brl(v*rate):'');
     }
     row.classList.toggle('hide',!show); g.textContent=t }
   { const g=$('sMonth'), row=$('monthRow'); let t='—', show=true;
-    if(has&&earn&&earn.shares===P.sharesUnits){
+    if(has&&earn&&earn.shares===P.sharesUnits&&!earnBad()){
       if(earn.deposited===0n&&P.assetsUnits===0n) show=false;
       else if(earn.month){
         const m=earn.month, gain=P.assetsUnits+m.withdrawn-m.deposited-m.startAssets, gp=gain>0n?gain:0n, v=Number(gp)/1e6;
@@ -105,7 +122,7 @@ function refreshAll(){
     W.apy().then(x=>{apyV=x;renderAll()}).catch(()=>{});
     W.usdBrl().then(x=>{rate=x;renderAll()}).catch(()=>{});
     W.ethUsd().then(x=>{ethUsdV=x;renderAll()}).catch(()=>{});
-    if(P){ const sh=P.sharesUnits; W.earnings(wAddr).then(x=>{earn={deposited:x.deposited,withdrawn:x.withdrawn,month:x.month,shares:sh};renderAll()}).catch(()=>{}) }
+    if(P){ loadEarn(!earn||earn.shares!==P.sharesUnits) } // saldo mudou: pede dados novos, sem cache do servidor
     loadActivity();
   })().finally(()=>{refreshing=null});
   return refreshing;

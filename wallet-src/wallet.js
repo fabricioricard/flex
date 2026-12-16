@@ -351,8 +351,8 @@ const api = {
   },
 
   /** Total já depositado e já resgatado do cofre (USDC, 6 casas), pelo servidor do Flex. Lança erro se falhar. */
-  async earnings(addr) {
-    const j = await getAuthJSON(`/api/earnings?address=${addr}`, 12000);
+  async earnings(addr, fresh) {
+    const j = await getAuthJSON(`/api/earnings?address=${addr}${fresh ? '&fresh=1' : ''}`, 12000);
     if (!/^\d+$/.test(String(j?.deposited ?? '')) || !/^\d+$/.test(String(j?.withdrawn ?? ''))) throw new Error('Resposta inválida.');
     const out = { deposited: BigInt(j.deposited), withdrawn: BigInt(j.withdrawn), month: null };
     const ok = (x) => /^\d+$/.test(String(x ?? ''));
