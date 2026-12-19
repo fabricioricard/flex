@@ -58,6 +58,11 @@ function renderGate(){
   else{$('hNoneBtn').classList.remove('hide');$('rNeedBtn').classList.remove('hide')}
 }
 // Dados do histórico que não batem com o saldo (ex.: o depósito ainda não apareceu na leitura): não mostra rendimento.
+// "dia 15/31": dia do mês em horário de Brasília e quantos dias o mês tem.
+function monthDay(){
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-').map(Number);
+  return '· '+L('dia ','day ')+p[2]+'/'+new Date(p[0],p[1],0).getDate();
+}
 function earnBad(){
   if(!P||!earn||earn.shares!==P.sharesUnits||P.assetsUnits===0n) return false;
   if(earn.deposited===0n) return true;
@@ -98,7 +103,7 @@ function renderAll(){
         t='+'+fmt(v)+' USDC'+(rate?' ≈ '+brl(v*rate):'');
       } else show=false;
     }
-    row.classList.toggle('hide',!show); g.textContent=t }
+    $('mDays').textContent=show?monthDay():''; row.classList.toggle('hide',!show); g.textContent=t }
   { const e=$('sEth'); e.textContent=has?Number(P.eth).toLocaleString(LOC(),{maximumFractionDigits:6})+' ETH'+(ethUsdV?' ≈ US$ '+(Number(P.eth)*ethUsdV).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2}):'')+(P.ethWei<MIN_ETH?L(' · baixo',' · low'):''):'—'; e.classList.toggle('low',!!(has&&P.ethWei<MIN_ETH)) }
   const apyTxt=apyV!==null?nf(apyV*100,2)+'%':'—';
   $('apy').textContent=apyTxt; $('rApy').textContent=apyTxt;

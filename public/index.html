@@ -68,6 +68,7 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.03
 .pos{color:var(--teal)}
 .note{font-size:13px;color:var(--mut);margin-top:12px}
 .note a{color:var(--teal)}
+#mDays{color:var(--mut);font-size:12px;white-space:nowrap}
 .msg{margin-top:14px;font-size:14px;word-break:break-word}
 .err{color:var(--pink)}.ok{color:var(--teal)}
 
@@ -306,7 +307,7 @@ textarea{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--
         <div><span class="k">Na carteira</span><b id="sWallet">—</b></div>
         <div><span class="k">Taxa ao ano</span><b id="apy">—</b></div>
       </div>
-      <div class="ethrow" id="monthRow"><span>Quanto já rendeu no mês</span><b class="pos" id="sMonth">—</b></div>
+      <div class="ethrow" id="monthRow"><span>Quanto já rendeu no mês <small id="mDays"></small></span><b class="pos" id="sMonth">—</b></div>
       <div class="ethrow" id="gainRow"><span>Quanto já rendeu no total</span><b class="pos" id="sGain">—</b></div>
       <div class="ethrow"><span>ETH para taxas de rede</span><b id="sEth">—</b></div>
     </div>
