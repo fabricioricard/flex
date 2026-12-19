@@ -1,5 +1,5 @@
 // Service worker: cacheia só o "casco" do app. Nunca cacheia /api (dados financeiros).
-const VERSION = 'v57';
+const VERSION = 'v58';
 const CACHE = 'usdcflex-' + VERSION;
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
